@@ -1,0 +1,53 @@
+/* 小屏补偿：舞台缩放 < 0.75（手机）时放大细小文字，保证实际字号 ≥ 约 9.5px */
+.compact .chip { font-size: 20px; }
+.compact .tip { font-size: 21px; }
+.compact .tip-title small { font-size: 19px; }
+.compact .tip-note { font-size: 19px; }
+.compact .tb-floor small { font-size: 19px; }
+.compact .tb-btn .n { font-size: 17px; line-height: 20px; }
+.compact .choice-hint { font-size: 20px; }
+.compact .el-pick small { font-size: 18px; }
+.compact .dv-sub { font-size: 21px; }
+
+.compact .tt-foot { font-size: 19px; }
+.compact .tl .cs-card { overflow-y: auto; }
+.compact .tl .cs-name small { font-size: 20px; }
+.compact .tl .cs-els { font-size: 19px; }
+.compact .tl .cs-blurb, .compact .tl .cs-mech { font-size: 19px; }
+.compact .tl .cs-relic { font-size: 18px; }
+.compact .tl .cs-rec { font-size: 17px; }
+.compact .asc-d { font-size: 20px; }
+.compact .asc-d small { font-size: 17px; }
+.compact .map-head small { font-size: 20px; }
+.compact .map-legend { font-size: 20px; }
+.compact .rw-sub { font-size: 20px; }
+.compact .rw-t small, .compact .rw-chest small, .compact .br-item small { font-size: 20px; }
+.compact .shop-item small { font-size: 17px; }
+.compact .rest-opt small { font-size: 20px; }
+.compact .ev-choice small { font-size: 20px; }
+.compact .end-stat small { font-size: 19px; }
+.compact .cx-prog { font-size: 19px; }
+.compact .cx-row small { font-size: 18px; }
+.compact .cx-row p { font-size: 20px; }
+.compact .cx-row.enemy p { font-size: 19px; }
+.compact .set-l small { font-size: 18px; }
+.compact .set-val { font-size: 20px; }
+.compact .menu-item small { font-size: 19px; }
+.compact .tip-lore { font-size: 18px; }
+
+.compact .u-hp { height: 24px; border-radius: 12px; }
+.compact .u-hp span { font-size: 18px; }
+.compact .st { font-size: 19px; width: 32px; height: 32px; }
+.compact .st i { font-size: 15px; min-width: 20px; height: 20px; line-height: 20px; border-radius: 10px; }
+.compact .cb-pile.p-exhaust b { font-size: 18px; }
+.compact .coach-text .dim { font-size: 20px; }
+.compact .coach-n { font-size: 19px; }
+.compact .u-name { font-size: 21px; }
+
+.compact .bark { font-size: 27px; max-width: 460px; }
+.compact .bark.foe { font-size: 30px; }
+.compact .u-pv { font-size: 30px; }
+.compact .cb-ff { font-size: 28px; }
+.compact .end-epi { font-size: 22px; }
+.compact .end-epi q { font-size: 30px; }
+.compact .end-epi cite { font-size: 19px; }

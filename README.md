@@ -1,0 +1,66 @@
+# 山海墨卷
+
+《山海经》妖兽 × 五行符箓的水墨风卡牌构筑（roguelike deckbuilder）。纯前端、零依赖、无需构建，装到手机主屏后可完全离线游玩。
+
+- 三位主角：剑修·凌霜（飞剑）、丹修·炎昭（丹炉）、灵修·青芜（灵种）
+- 五行相生链：顺着 木→火→土→金→水 出牌触发「生」效果并积累「势」，势满五行归一
+- 三卷地图（青丘 / 昆仑 / 归墟），每卷 12 层 + 首领；十重「天劫」难度
+- 自动存档，随时退出、随时继续；横屏竖屏都能玩
+- 每日一卷：每天一张固定的山海图，主角三人轮换，记录当日最好成绩
+- 出牌预演（斩杀印、伤害斜纹）、动画中可预约出牌、妖兽回合点按快进、主角与首领台词
+- 省电：闲置 15 秒画面完全静止、60 秒后音频挂起；设置里有「省电模式」
+
+体验与性能评审见 [REVIEW.md](REVIEW.md)。
+
+## 本地运行
+
+在本目录启动任意静态服务器即可（ES 模块不能直接用 file:// 打开）：
+
+```bash
+python3 -m http.server 8124
+```
+
+然后浏览器打开 http://localhost:8124 。
+
+## 装到手机（离线）
+
+把整个 `shanhai/` 目录（`tools/` 可不传）部署到任意 HTTPS 静态托管，例如 Firebase Hosting、GitHub Pages、Cloudflare Pages。手机浏览器打开后：
+
+- iPhone（Safari）：分享 → 添加到主屏幕
+- Android（Chrome）：菜单 → 安装应用 / 添加到主屏幕
+
+首次打开会由 Service Worker 缓存全部资源（约 2.4 MB），之后断网也能玩（飞机上 OK）。
+
+## 修改后
+
+- 改了任何文件，部署前运行 `python3 tools/gen_sw.py`，更新离线缓存版本号。
+- 新增了界面上的汉字，运行 `python3 tools/build_fonts.py` 重新裁剪字体（需要 `uv`，原始字体放在 `tools/fonts-src/`，不入库，下载地址见脚本开头）。
+- 图标：`uv run --no-project --with fonttools python3 tools/make_icons.py`（macOS）。
+
+## 开发工具
+
+- 平衡模拟（macOS 自带 JavaScriptCore，无需 Node）：
+
+  ```bash
+  /System/Library/Frameworks/JavaScriptCore.framework/Versions/A/Helpers/jsc -m tools/sim.js -- 150 all 0
+  ```
+
+  参数依次为：局数、角色（sword / alchemy / spirit / all）、天劫等级。机器人策略很简单，胜率远低于真人，主要用来发现报错和看哪个敌人过强。
+- 地址后加 `?debug` 会把当前战斗暴露为 `window.__combat`，方便在控制台调试。
+
+## 结构
+
+```
+index.html            入口
+css/                  base / card / combat / screens / compact（小屏字号补偿）
+js/core/              随机数、五行、存档等基础模块
+js/engine/            纯逻辑引擎（战斗、地图、一局流程），可无界面运行
+js/data/              卡牌、敌人、法宝、丹药、角色、奇遇、台词（barks.js）
+js/ui/                舞台缩放、程序化水墨美术、合成音效、闲置省电（idle.js）、各个界面
+tools/                字体裁剪、图标、Service Worker 生成、模拟器
+DESIGN.md             设计文档
+```
+
+## 授权
+
+字体均为 SIL Open Font License 1.1：马善政楷书（Ma Shan Zheng）、志莽行书（Zhi Mang Xing）、霞鹜文楷（LXGW WenKai）。美术与音效全部由代码实时生成。仅供个人使用。

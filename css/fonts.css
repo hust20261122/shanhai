@@ -1,0 +1,4 @@
+/* 字体均为 SIL Open Font License，按游戏用到的字裁剪子集（tools/build_fonts.py） */
+@font-face { font-family: 'SHBrush'; src: url('../assets/fonts/brush.woff2') format('woff2'); font-display: swap; } /* 马善政楷书 Ma Shan Zheng */
+@font-face { font-family: 'SHArt'; src: url('../assets/fonts/art.woff2') format('woff2'); font-display: swap; } /* 志莽行书 Zhi Mang Xing */
+@font-face { font-family: 'SHKai'; src: url('../assets/fonts/kai.woff2') format('woff2'); font-display: swap; } /* 霞鹜文楷 LXGW WenKai */
