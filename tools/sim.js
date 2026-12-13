@@ -1,5 +1,5 @@
 // 无界面模拟：用 macOS 自带的 JavaScriptCore 运行
-//   /System/Library/Frameworks/JavaScriptCore.framework/Versions/A/Helpers/jsc -m tools/sim.js -- [runs] [char|all] [asc]
+//   /System/Library/Frameworks/JavaScriptCore.framework/Versions/A/Helpers/jsc -m tools/sim.js -- [runs] [char|all] [asc] [修为等级]
 // 机器人策略比较朴素，用来查崩溃、看数值大致走向。
 const out = (...a) => print(a.map((x) => (typeof x === 'string' ? x : JSON.stringify(x))).join(' '));
 globalThis.console = { log: out, warn: out, error: out, info: out };
@@ -9,11 +9,13 @@ import { Combat, NOFX } from '../js/engine/combat.js';
 import { CARDS, canUpgrade } from '../js/data/cards.js';
 import { ENEMIES } from '../js/data/enemies.js';
 import { RNG } from '../js/core/rng.js';
+import { boonsFor } from '../js/engine/growth.js';
 
 const args = (globalThis.arguments || []).filter((a) => a !== '--');
 const RUNS = +(args[0] || 30);
 const CHAR = args[1] || 'all';
 const ASC = +(args[2] || 0);
+const LV = +(args[3] || 1); // 修为等级（藏经阁为空）
 
 function hasEff(def, t) {
   return [...(def.fx || []), ...(def.sheng || [])].some((e) => e.t === t);
@@ -83,6 +85,8 @@ async function playCombat(run, stats) {
   const c = new Combat(run, run.combat, NOFX);
   const enc = run.combat.enemies.map((e) => e.id).join('+');
   const hp0 = run.hp;
+  const s0 = { sheng: run.stats.sheng, unity: run.stats.unity, played: run.stats.cardsPlayed };
+  const act = run.act;
   await c.start();
   let turns = 0;
   while (!c.s.over && turns < 80) {
@@ -99,11 +103,19 @@ async function playCombat(run, stats) {
   rec.turns += turns;
   rec.lost += hp0 - run.hp;
   if (c.s.result === 'lose') rec.deaths++;
+  // 五行统计：每卷每场战斗的相生、归一次数
+  const w = (stats.wx[act] ||= { fights: 0, sheng: 0, unity: 0, played: 0, turns: 0, unityFights: 0 });
+  w.fights++;
+  w.turns += turns;
+  w.sheng += run.stats.sheng - s0.sheng;
+  w.unity += run.stats.unity - s0.unity;
+  w.played += run.stats.cardsPlayed - s0.played;
+  if (run.stats.unity > s0.unity) w.unityFights++;
   afterCombat(run);
 }
 
 async function simRun(charId, seed, stats) {
-  const run = newRun(charId, ASC, seed);
+  const run = newRun(charId, ASC, seed, LV > 1 ? boonsFor({ grow: { [charId]: { lv: LV, xp: 0 } }, coll: {} }, charId) : null);
   const rng = new RNG({ s: seed }, 's');
   for (let step = 0; step < 800; step++) {
     const sc = run.screen;
@@ -169,7 +181,7 @@ async function simRun(charId, seed, stats) {
 async function main() {
   const chars = CHAR === 'all' ? ['sword', 'alchemy', 'spirit'] : [CHAR];
   for (const ch of chars) {
-    const stats = { enc: {}, stalls: {} };
+    const stats = { enc: {}, stalls: {}, wx: {} };
     let wins = 0,
       floorSum = 0,
       actReach = { 1: 0, 2: 0, 3: 0 },
@@ -194,7 +206,9 @@ async function main() {
         out(e.stack?.split('\n').slice(0, 6).join('\n'));
       }
     }
-    out(`\n=== ${ch} asc${ASC}: 胜 ${wins}/${RUNS}  平均层数 ${(floorSum / RUNS).toFixed(1)}  止步卷数 ${JSON.stringify(actReach)}  平均牌组 ${(deckSum / RUNS).toFixed(1)}  报错 ${errors}`);
+    out(`\n=== ${ch} asc${ASC}${LV > 1 ? ' 修为' + LV + '级' : ''}: 胜 ${wins}/${RUNS}  平均层数 ${(floorSum / RUNS).toFixed(1)}  止步卷数 ${JSON.stringify(actReach)}  平均牌组 ${(deckSum / RUNS).toFixed(1)}  报错 ${errors}`);
+    for (const [a, w] of Object.entries(stats.wx))
+      out(`  五行 卷${a}: ${w.fights} 战  每战相生 ${(w.sheng / w.fights).toFixed(1)}（占出牌 ${((w.sheng / Math.max(1, w.played)) * 100).toFixed(0)}%）  每战归一 ${(w.unity / w.fights).toFixed(2)}  有归一的战斗 ${((w.unityFights / w.fights) * 100).toFixed(0)}%  每战回合 ${(w.turns / w.fights).toFixed(1)}`);
     const rows = Object.entries(stats.enc).sort((a, b) => b[1].deaths / b[1].n - a[1].deaths / a[1].n);
     for (const [k, r] of rows) {
       const tier = ENEMIES[k.split('+')[0]]?.tier || 'normal';

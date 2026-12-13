@@ -4,6 +4,7 @@ import { stage } from '../stage.js';
 import { app, meta, persistRun, scanSeen } from '../state.js';
 import { CHAR_ORDER } from '../../data/characters.js';
 import { newRun } from '../../engine/run.js';
+import { boonsFor } from '../../engine/growth.js';
 import { hashStr } from '../../core/rng.js';
 import { CHARACTERS } from '../../data/characters.js';
 import { ACTS } from '../../data/enemies.js';
@@ -47,7 +48,7 @@ export function mount(root) {
   const startDaily = async () => {
     if (run && !['victory', 'defeat'].includes(run.screen) && !(await confirmBox('开始每日一卷将放弃当前进度。<br>确定吗？', '开始', '取消'))) return;
     sfx.gong();
-    const r = newRun(dch.id, 0, hashStr('shanhai-daily-' + today));
+    const r = newRun(dch.id, 0, hashStr('shanhai-daily-' + today), boonsFor(meta, dch.id));
     r.daily = today;
     r.screen = 'actIntro';
     app.run = r;

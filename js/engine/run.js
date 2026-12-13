@@ -13,7 +13,8 @@ import { createCombatState } from './combat.js';
 export const RUN_VERSION = 1;
 
 // ---------- 创建 ----------
-export function newRun(charId, asc = 0, seed = randomSeed()) {
+// boons：修为带来的开局加成（engine/growth.js 的 boonsFor），可省略
+export function newRun(charId, asc = 0, seed = randomSeed(), boons = null) {
   const ch = CHARACTERS[charId];
   const am = ascMods(asc);
   const run = {
@@ -54,8 +55,22 @@ export function newRun(charId, asc = 0, seed = randomSeed()) {
   for (const id of ch.deck) addCard(run, id, false, { silent: true });
   if (am.curse) addCard(run, 'xinmo', false, { silent: true });
   gainRelic(run, ch.relic);
+  if (boons) applyBoons(run, boons);
   startAct(run, 1);
   return run;
+}
+function applyBoons(run, b) {
+  run.boons = { lv: b.lv, shi: b.shi || 0, mods: b.mods || {}, rmods: b.rmods || {} };
+  run.hp += b.hp || 0;
+  run.maxHp += b.hp || 0;
+  run.gold += b.gold || 0;
+  if (b.upStart) upgradeRandom(run, b.upStart, (c) => CARDS[c.id].rar === 'S');
+  for (const c of b.loadout || []) addCard(run, c.id, c.up, { silent: true });
+  for (let i = 0; i < (b.potions || 0); i++) gainPotion(run, randomPotion(run));
+  if (b.relic) {
+    const id = randomRelic(run, b.relic);
+    if (id) gainRelic(run, id);
+  }
 }
 
 export function startAct(run, act) {
@@ -71,6 +86,8 @@ export function startAct(run, act) {
 
 // ---------- 局外修正 ----------
 export function rmod(run, name, v) {
+  const b = run.boons?.rmods?.[name];
+  if (b) v += b;
   for (const r of run.relics) {
     const f = RELICS[r.id]?.rmods?.[name];
     if (f) v = f(v, run, r);

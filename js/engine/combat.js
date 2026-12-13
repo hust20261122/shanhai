@@ -11,6 +11,8 @@ import { ascMods } from './asc.js';
 
 const noop = async () => {};
 // 无界面时的 fx：全部空操作；选择类操作随机选
+// 势满几点触发五行归一
+export const UNITY = 5;
 export const NOFX = new Proxy(
   {},
   {
@@ -42,7 +44,7 @@ export function createCombatState(run, enemyIds, kind) {
     hand: [],
     discard: [],
     exhaust: [],
-    chain: { last: null, n: 0 },
+    chain: { last: null, n: run.boons?.shi || 0, streak: 0 }, // last：相生链的上一属性；n：势（相生累积，满 UNITY 归一）；streak：当前连续相生次数
     tc: {},
     cc: { played: 0, exhausted: 0, unity: 0, attacks: 0 },
     uid: 1,
@@ -125,6 +127,8 @@ export class Combat {
   }
   // 同步修正：遍历法宝与玩家状态的 mods[name]
   mod(name, v, ...args) {
+    const b = this.run.boons?.mods?.[name];
+    if (b) v += b;
     for (const r of this.run.relics) {
       const f = RELICS[r.id]?.mods?.[name];
       if (f) v = f(v, this, r, ...args);
@@ -457,23 +461,27 @@ export class Combat {
       s.discard.push(card);
       await this.fx.cardGone(card, 'discard');
     }
-    if (s.chain.n >= 5 && !s.over) await this.unity();
+    if (s.chain.n >= UNITY && !s.over) await this.unity();
     this.checkEnd();
     if (!s.over) s.phase = 'player';
     this.fx.sync();
     return true;
   }
 
+  // 相生：势+1（不相生不扣势，只是换了链头）；势满 UNITY 即五行归一
   advanceChain(card, el) {
     const ch = this.s.chain;
     if (!isEl(el)) return { sheng: false, n: ch.n, neutral: true, el };
     let sheng = !!(ch.last && GEN[ch.last] === el);
     if (!sheng && this.forcedSheng(card, el)) sheng = true;
-    const broke = !sheng && ch.n >= 2;
+    const broke = !sheng && ch.streak >= 1; // 一段连续相生被打断（「川流不息」等据此触发）
     const prev = ch.last;
-    ch.n = sheng ? ch.n + 1 : 1;
+    if (sheng) {
+      ch.streak++;
+      ch.n++;
+    } else ch.streak = 0;
     ch.last = el;
-    return { sheng, n: ch.n, broke, el, prev };
+    return { sheng, n: ch.n, broke, el, prev, streak: ch.streak };
   }
 
   async unity() {

@@ -27,6 +27,13 @@ export const cardRef = (name) => `<em class="cref">「${name}」</em>`;
 
 const sName = (k) => kw(STATUS[k]?.name || k);
 
+// 牌面上的公式值（如「20+本回合抽牌数×3」）：基数留在签里，变量部分另起一小行；没有基数时整条公式小字写在签里
+function formulaChip(k, L, tags = '') {
+  const m = L.match(/^(\d+)\+(.+)$/);
+  if (m) return chip(k, `<b class="n">${m[1]}</b>`, tags) + `<span class="fm">+${m[2]}</span>`;
+  return chip(k, `<small class="fm-in">${L}</small>`, tags);
+}
+
 // ---------- 伤害 ----------
 // o: { hits:[b,u], all, rand, pierce, label, strMult, el, noCalc }
 export function dmg(b, u, o = {}) {
@@ -50,14 +57,10 @@ export function dmg(b, u, o = {}) {
     chip(x) {
       if (!x.c && o.labelFull) return null;
       const hits = o.hits ? val(x, o.hits[0], o.hits[1]) : 1;
-      let core;
-      if (!x.c && o.label) core = `<b class="n">${typeof o.label === 'function' ? o.label(x) : o.label}</b>`;
-      else {
-        const base = val(x, b, u);
-        core = num(x.c && !o.noCalc ? x.c.previewAttack(x, base, o) : base, x.c ? base : refVal(x, b, u));
-      }
       const tags = (hits > 1 ? `<small>×${hits}</small>` : '') + (o.all ? '<u>全</u>' : o.rand ? '<u>随</u>' : '') + (o.pierce ? '<u>穿</u>' : '');
-      return chip('dmg', core, tags);
+      if (!x.c && o.label) return formulaChip('dmg', typeof o.label === 'function' ? o.label(x) : o.label, tags);
+      const base = val(x, b, u);
+      return chip('dmg', num(x.c && !o.noCalc ? x.c.previewAttack(x, base, o) : base, x.c ? base : refVal(x, b, u)), tags);
     },
     async run(x) {
       const hits = o.hits ? val(x, o.hits[0], o.hits[1]) : 1;
@@ -84,7 +87,7 @@ export function blk(b, u, o = {}) {
       return `获得${num(shown, x.c ? base : refVal(x, b, u))}点${kw('护体')}`;
     },
     chip(x) {
-      if (!x.c && o.label) return chip('blk', `<b class="n">${typeof o.label === 'function' ? o.label(x) : o.label}</b>`);
+      if (!x.c && o.label) return formulaChip('blk', typeof o.label === 'function' ? o.label(x) : o.label);
       const base = val(x, b, u);
       return chip('blk', num(x.c ? x.c.previewBlock(base) : base, x.c ? base : refVal(x, b, u)));
     },
@@ -241,8 +244,8 @@ export const KEYWORDS = {
   灵力: '打出卡牌消耗的能量，每回合开始时回满（默认 3 点）。',
   相生: '木→火→土→金→水→木。上一张牌的属性生此牌的属性时（如先打木牌、再打火牌）即为相生：额外结算牌上「木生」「火生」等标记后的效果，势+1。',
   生: '相生时额外结算的效果。上一张牌的属性生此牌的属性时触发（木生火、火生土、土生金、金生水、水生木）。',
-  势: '当前相生链的长度。势达到 5 时触发五行归一。',
-  五行归一: '连续五张牌依次相生、五行齐全时触发：获得 1 点灵力、抽 1 张牌，并对所有敌人造成 10 点伤害。',
+  势: '每次相生攒一点势，整场战斗累积，不相生也不会扣。势满 5 点触发五行归一。',
+  五行归一: '势满 5 点时触发：获得 1 点灵力、抽 1 张牌，并对所有敌人造成 10 点伤害，然后势归零重新攒。',
   克制: '木克土、土克水、水克火、火克金、金克木。以克制敌人属性的牌攻击，伤害+50%。',
   消耗: '打出后移出本场战斗。',
   保留: '回合结束时不会被弃置。',

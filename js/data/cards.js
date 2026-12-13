@@ -313,7 +313,7 @@ C('yinyang', {
   fx: [
     custom('选择一种属性，作为相生链的上一属性', async (x) => {
       const el = await x.c.chooseElement('以何种属性接续相生链？');
-      if (el) { x.c.s.chain.last = el; x.c.s.chain.n = Math.max(1, x.c.s.chain.n); x.c.fx.sync(); }
+      if (el) { x.c.s.chain.last = el; x.c.fx.sync(); }
     }),
     draw(1, 2),
   ],
@@ -330,7 +330,7 @@ C('lunzhuan', { name: '五行轮转', el: 'none', type: 'skl', rar: 'R', cost: 1
 // =====================================================================
 C('jian_qizong', { name: '剑气纵横', el: 'metal', type: 'atk', rar: 'C', cost: 1, glyph: '纵', char: 'sword', fx: [dmg((x) => 5 + 2 * swordsN(x), (x) => 5 + 3 * swordsN(x), { label: (x) => (x.up ? '5+飞剑数×3' : '5+飞剑数×2') })], sheng: [swords(1)], flavor: '剑气纵横三万里。' });
 C('jian_ming', { name: '剑鸣', el: 'metal', type: 'atk', rar: 'C', cost: 0, glyph: '鸣', char: 'sword', fx: [dmg(3, 5)], sheng: [swords(1)], flavor: '匣中剑鸣，跃跃欲出。' });
-C('jian_hu', { name: '飞剑护主', el: 'water', type: 'skl', rar: 'C', cost: 1, glyph: '护', char: 'sword', fx: [blk((x) => 4 + 2 * swordsN(x), (x) => 6 + 3 * swordsN(x), { label: '4+飞剑数×2' })], sheng: [swords(1)], flavor: '剑绕周身，水泼不进。' });
+C('jian_hu', { name: '飞剑护主', el: 'water', type: 'skl', rar: 'C', cost: 1, glyph: '护', char: 'sword', fx: [blk((x) => 4 + 2 * swordsN(x), (x) => 6 + 3 * swordsN(x), { label: (x) => (x.up ? '6+飞剑数×3' : '4+飞剑数×2') })], sheng: [swords(1)], flavor: '剑绕周身，水泼不进。' });
 C('jian_lianzhan', {
   name: '飞剑连斩', el: 'metal', type: 'atk', rar: 'C', cost: 1, glyph: '连', char: 'sword',
   fx: [dmg(4, 6), custom(`所有${kw('飞剑')}立即斩击目标一次`, async (x) => { await x.c.swordVolley(x.target); }, { target: 'enemy' })],

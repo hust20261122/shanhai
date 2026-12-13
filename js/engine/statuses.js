@@ -123,7 +123,7 @@ export const STATUS = {
   p_tianyan: {
     name: '天衍', glyph: '衍', buff: true, kind: 'flag', power: true,
     desc: (n) => `回合开始时，若相生链不为空，势+${n}。`,
-    hooks: { async turnStart(c, u, n) { if (c.s.chain.last && c.s.chain.n > 0) { c.s.chain.n = Math.min(4, c.s.chain.n + n); c.fx.sync(); } } },
+    hooks: { async turnStart(c, u, n) { if (c.s.chain.last) { c.s.chain.n = Math.min(4, c.s.chain.n + n); c.fx.sync(); } } },
   },
   // 剑修
   swordInt: { name: '剑意', glyph: '意', buff: true, kind: 'stack', desc: (n) => `飞剑伤害+${n}。` },

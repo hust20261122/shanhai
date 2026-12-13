@@ -45,6 +45,7 @@ export function cardEl(card, o = {}) {
     ${ch ? `<div class="cchar" title="${ch.title}专属">${ch.glyph}</div>` : ''}
     <div class="cdesc"><div class="cd">${cardFace(card, o.c || null, { target: o.target, upPreview: o.upPreview })}</div></div>
     ${tailHtml(card)}
+    ${def.rar === 'R' ? '<div class="cfoil"><i></i></div>' : def.rar === 'U' ? '<div class="cfoil"></div>' : ''}
   `;
   if (o.price != null) root.append(h('div.cprice', { html: `<i class="coin-dot"></i>${o.price}` }));
   densify(root.querySelector('.cdesc'));

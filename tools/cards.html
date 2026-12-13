@@ -36,7 +36,15 @@ for (const id of ids)
 for (let i = 0; i < 6; i++) await new Promise((r) => requestAnimationFrame(r));
 for (const [slot, el] of all) {
   const d = el.querySelector('.cdesc');
-  const over = d.querySelector('.cd').scrollHeight - d.clientHeight;
+  // 竖向放不下，或某一行横向撑出描述框
+  const cd = d.querySelector('.cd');
+  const box = d.getBoundingClientRect();
+  let wide = 0;
+  for (const x of cd.querySelectorAll('.chip, .chips, .sheng, .ctx')) {
+    const r = x.getBoundingClientRect();
+    wide = Math.max(wide, Math.round(box.left - r.left), Math.round(r.right - box.right));
+  }
+  const over = Math.max(cd.scrollHeight - d.clientHeight, wide);
   slot.dataset.fit = d.className.replace('cdesc', '').trim() || '-';
   if (over > 1) {
     bad++;

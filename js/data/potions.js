@@ -12,7 +12,7 @@ export const POTIONS = {
   dundi: { name: '遁地符', glyph: '遁', color: '#8a7550', rar: 'U', desc: '逃离一场非首领战斗（没有奖励）。', canUse: (c) => c.s.kind !== 'boss', async use(c) { await c.fx.toast?.('遁地而走'); c.end('escape'); } },
   wuxing: { name: '五行丹', glyph: '五', color: '#c49a32', rar: 'U', desc: '本回合你打出的牌必定触发相生。', async use(c) { c.s.tc.allSheng = true; c.fx.sync(); } },
   jinshen: { name: '金身丹', glyph: '金', color: '#d0a640', rar: 'U', desc: '获得2层金身。', async use(c) { await c.applyStatus(c.s.p, 'artifact', 2); } },
-  qiling: { name: '启灵丹', glyph: '启', color: '#5d9a8e', rar: 'U', desc: '势+2（最多4）。若相生链为空，以随机属性开启。', async use(c) { const ch = c.s.chain; if (!ch.last) ch.last = c.rng.pick(['wood', 'fire', 'earth', 'metal', 'water']); ch.n = Math.min(4, Math.max(1, ch.n) + 2); c.fx.sync(); } },
+  qiling: { name: '启灵丹', glyph: '启', color: '#5d9a8e', rar: 'U', desc: '势+2（最多4）。若相生链为空，以随机属性开启。', async use(c) { const ch = c.s.chain; if (!ch.last) ch.last = c.rng.pick(['wood', 'fire', 'earth', 'metal', 'water']); ch.n = Math.min(4, ch.n + 2); c.fx.sync(); } },
   huadie: {
     name: '化蝶散', glyph: '蝶', color: '#a777b5', rar: 'U', desc: '从抽牌堆中选择一张牌放入手牌。',
     async use(c) { const [card] = await c.choose(c.s.draw.slice(), { prompt: '选择一张牌放入手牌' }); if (card) await c.moveToHand(card, c.s.draw); },

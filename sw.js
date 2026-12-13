@@ -1,5 +1,5 @@
 // 由 tools/gen_sw.py 生成，请勿手改
-const VERSION = 'shanhai-26747f92f9c3';
+const VERSION = 'shanhai-ac1be0b4bd38';
 const FILES = [
 "./",
 "index.html",
@@ -24,6 +24,7 @@ const FILES = [
 "js/engine/asc.js",
 "js/engine/combat.js",
 "js/engine/effects.js",
+"js/engine/growth.js",
 "js/engine/mapgen.js",
 "js/engine/run.js",
 "js/engine/statuses.js",

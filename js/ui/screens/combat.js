@@ -82,7 +82,7 @@ export function mount(root) {
     const small = stage.scale < 0.8;
     const top = 122;
     if (P) {
-      const cs = 1.2;
+      const cs = 1.16;
       const handTop = H - 212 * cs - 10;
       const hud = handTop - 60;
       const fieldBot = hud - 44;
@@ -90,7 +90,7 @@ export function mount(root) {
       const pBase = fieldBot - 64;
       const figP = clamp(pBase - eBase - 100, 110, 168);
       return {
-        P, W, H, cs, sel: 1.62, playS: 1.32, handTop, handX0: 24, handX1: W - 24, top, fieldBot,
+        P, W, H, cs, sel: 1.62, playS: 1.32, handTop, handX0: 10, handX1: W - 10, top, fieldBot,
         eBase, pBase, px: 175, ex0: 16, ex1: W - 16, figMaxE: clamp(eBase - top - 62, 120, 230), figP,
         wheel: { x: W - 168, y: pBase - figP / 2 - 6, r: clamp(figP * 0.6, 70, 88) },
         energy: { x: 70, y: hud }, draw: { x: 164, y: hud + 6 }, discard: { x: W - 252, y: hud + 6 }, exhaust: { x: W - 330, y: hud + 6 }, end: { x: W - 108, y: hud },
@@ -102,11 +102,12 @@ export function mount(root) {
     const fieldBot = handTop - 14;
     const base = fieldBot - 70;
     return {
-      P, W, H, cs, sel: small ? 1.52 : 1.32, playS: small ? 1.3 : 1.15, handTop, handX0: 214, handX1: W - 226, top, fieldBot,
+      // 手牌几乎占满底部：灵力、抽牌堆贴左边，结束回合（方印）、弃牌、消耗贴右边
+      P, W, H, cs, sel: small ? 1.52 : 1.32, playS: small ? 1.3 : 1.15, handTop, handX0: 122, handX1: W - 134, top, fieldBot,
       eBase: base, pBase: base, px: Math.max(292, W * 0.22), ex0: W * 0.44, ex1: W - 46,
       figMaxE: clamp(base - top - 56, 120, 240), figP: clamp(base - top - 64, 110, 168),
       wheel: { x: 110, y: H - 356, r: 78 },
-      energy: { x: 110, y: H - 176 }, draw: { x: 62, y: H - 60 }, discard: { x: W - 62, y: H - 60 }, exhaust: { x: W - 150, y: H - 52 }, end: { x: W - 116, y: H - 178 },
+      energy: { x: 62, y: H - 198 }, draw: { x: 54, y: H - 58 }, discard: { x: W - 54, y: H - 58 }, exhaust: { x: W - 54, y: H - 124 }, end: { x: W - 70, y: H - 206 },
       play: { x: W * 0.56, y: Math.round((top + base) / 2 + 20) },
     };
   }
@@ -122,7 +123,8 @@ export function mount(root) {
     place(pDraw.el, L.draw, 70, 70);
     place(pDisc.el, L.discard, 70, 70);
     place(pExh.el, L.exhaust, 54, 54);
-    place(endBtn, L.end, 164, 70);
+    if (L.P) place(endBtn, L.end, 164, 70);
+    else place(endBtn, L.end, 112, 100);
     const r = L.wheel.r;
     const size = r * 2 + 60;
     wheel.style.width = wheel.style.height = size + 'px';
@@ -431,11 +433,11 @@ export function mount(root) {
     }
     svg += `<text class="shi-l" x="${c0}" y="${c0 - r * 0.13}" font-size="${r * 0.17}">势</text><text class="shi-n" x="${c0}" y="${c0 + r * 0.24}" font-size="${r * 0.4}">0</text>`;
     svg += '</svg>';
-    wheel.innerHTML = svg + '<div class="wheel-warn">断</div>';
-    W5 = { svg: wheel.querySelector('svg'), n: wheel.querySelector('.shi-n'), warn: wheel.querySelector('.wheel-warn') };
+    wheel.innerHTML = svg;
+    W5 = { svg: wheel.querySelector('svg'), n: wheel.querySelector('.shi-n') };
     wheel.onclick = (e) => {
       e.stopPropagation();
-      tip(wheel, `<div class="tip-title"><b>五行相生</b><small>势 ${s.chain.n}/5</small></div><div>木→火→土→金→水→木。打出的牌若被上一张牌所生，就触发「生」效果，并使<b>势</b>+1；不相生则势重置为1。「无」属性牌不影响相生链。</div><div style="margin-top:4px">势达到5时<b>五行归一</b>：+1灵力，抽1张牌，对所有敌人造成10点伤害。</div><div class="tip-note">相克：木克土、土克水、水克火、火克金、金克木，攻击克制属性的敌人伤害+50%。</div>`);
+      tip(wheel, `<div class="tip-title"><b>五行相生</b><small>势 ${s.chain.n}/5</small></div><div>木→火→土→金→水→木。顺着箭头出牌：打出的牌若被上一张牌所生，就触发牌上「木生」等效果，并攒一点<b>势</b>。不相生不扣势；「无」属性牌不影响相生链。</div><div style="margin-top:4px">势达到5时<b>五行归一</b>：+1灵力，抽1张牌，对所有敌人造成10点伤害。</div><div class="tip-note">相克：木克土、土克水、水克火、火克金、金克木，攻击克制属性的敌人伤害+50%。</div>`);
     };
     updateWheel();
   }
@@ -454,9 +456,10 @@ export function mount(root) {
     }
     for (let i = 0; i < 5; i++) W5.svg.querySelector('.pip-' + i).classList.toggle('on', i < ch0.n);
     W5.n.textContent = ch0.n;
-    const breaking = preview && isEl(preview.el) && !preview.sheng && ch0.n >= 2;
-    W5.warn.classList.toggle('show', !!breaking);
-    wheel.classList.toggle('charged', ch0.n >= 4);
+    // 预览：这张牌相生的话，下一格势先亮起
+    if (preview?.sheng && ch0.n < 5) W5.svg.querySelector('.pip-' + ch0.n).classList.add('pv');
+    for (let i = 0; i < 5; i++) if (!(preview?.sheng && i === ch0.n)) W5.svg.querySelector('.pip-' + i).classList.remove('pv');
+    wheel.classList.toggle('charged', ch0.n >= 4 || (ch0.n >= 3 && !!preview?.sheng));
   }
   function wheelPreviewFor(card) {
     if (!card) return updateWheel();
@@ -534,6 +537,9 @@ export function mount(root) {
       el.style.transform = T(p.x, p.y, p.r, p.s);
       el.style.zIndex = p.z;
       el._slot = p;
+      const q = sl[i + 1];
+      const cover = q && q.z > p.z ? p.x + 75 * p.s - (q.x - 75 * q.s) : 0;
+      el.classList.toggle('ov', cover > 12);
     });
     updateCtip(list, sl);
   }
@@ -1217,7 +1223,7 @@ export function mount(root) {
     const steps = [
       { el: handLayer, rect: { x: L.handX0, y: L.handTop - 10, w: L.handX1 - L.handX0, h: L.H - L.handTop + 10 }, text: '这是你的手牌。<b>点按</b>一张牌放大查看，<b>再点一次</b>即可打出；也可以直接<b>向上拖动</b>打出。攻击牌要拖到妖兽身上，或点牌后再点妖兽。<br><span class="dim">长按任意牌可查看详细说明。</span>' },
       { el: energy, text: '这是<b>灵力</b>。牌左上角的数字是它的消耗，灵力每回合回满。' },
-      { el: wheel, text: '<b>五行相生</b>是本作的核心：木→火→土→金→水→木。<br>打出的牌如果被上一张所生，就会触发牌上的<b class="gold">「生」</b>效果，并积累一层<b>势</b>。手牌上方的金色「生」字表示这张牌接得上。<br>势满5层即「<b>五行归一</b>」：+1灵力、抽1张牌、对所有妖兽造成10点伤害。' },
+      { el: wheel, text: '<b>五行相生</b>是本作的核心：木→火→土→金→水→木。<br>顺着箭头出牌——打出的牌被上一张所生，就会触发牌上<b class="gold">「木生」「火生」</b>等效果，并攒一点<b>势</b>（不相生也不扣）。手牌上方的金色「生」字表示这张牌接得上。<br>势攒满5点即「<b>五行归一</b>」：+1灵力、抽1张牌、对所有妖兽造成10点伤害。' },
       { el: field.querySelector('.unit.enemy .u-intent') || field, text: '妖兽头顶的图标是它下一步的<b>意图</b>，数字是将要造成的伤害。<br>它身上的圆印是它的<b>五行属性</b>：用克制它的属性攻击（木克土、土克水、水克火、火克金、金克木），伤害<b>+50%</b>。' },
       { el: endBtn, text: '出完牌后点这里<b>结束回合</b>。护体会在你下个回合开始时清零。<br>祝你武运昌隆！' },
     ];
@@ -1322,12 +1328,9 @@ export function mount(root) {
         setTimeout(() => node?.classList.remove('pop'), 500);
         sfx.sheng(chn.el, chn.n);
         const wr = rectOf(wheel);
-        FX.floatText(wr.cx, wr.y + 8, `生 · 势${chn.n}`, 'sheng', { dx: 0 });
+        FX.floatText(wr.cx, wr.y + 8, chn.n >= 5 ? '势满 · 五行归一' : `相生 · 势${chn.n}/5`, 'sheng', { dx: 0 });
         FX.ring(wr.cx, wr.cy, EL[chn.el].glow, L.wheel.r * 1.6, 5, 0.6);
         el.classList.add('sheng-on');
-      } else if (chn.broke) {
-        W5.warn.classList.add('show', 'crack');
-        setTimeout(() => W5.warn.classList.remove('show', 'crack'), 700);
       }
       await wait(260);
     },

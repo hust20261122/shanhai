@@ -74,7 +74,7 @@ export function deckView(o) {
   return new Promise((res) => {
     const picking = !!o.pick;
     const count = o.pick?.count || 1;
-    let sel = [];
+    let sel = o.pick?.sel ? o.cards.filter((c) => o.pick.sel.includes(c)) : [];
     let sort = o.sort || 'deck';
     const back = h('div.deckview' + (picking ? '.picking' : ''));
     const head = h('div.dv-head');
@@ -169,6 +169,8 @@ export function deckView(o) {
       res(v);
     }
     if (picking) btnOk.disabled = !okCount();
+    const cnt0 = foot.querySelector('.dv-count');
+    if (cnt0) cnt0.textContent = `${sel.length} / ${count}`;
     render();
     root().append(back);
     back.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 180 });

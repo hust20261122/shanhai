@@ -1,8 +1,13 @@
 // 界面层共享状态：设置、长期进度、当前一局
 import { loadSettings, saveSettings, loadMeta, saveMeta, loadRun, saveRun, clearRun } from '../core/save.js';
+import { ensureGrowth } from '../engine/growth.js';
 
 export const settings = loadSettings();
 export const meta = loadMeta();
+if (!meta.grow) {
+  ensureGrowth(meta); // 旧存档补上修为与藏经阁
+  saveMeta(meta);
+}
 export const app = { run: loadRun(), screen: null, version: '1.0.0' };
 
 export function persistSettings() {
