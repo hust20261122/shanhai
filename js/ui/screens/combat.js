@@ -19,6 +19,7 @@ import { ICON, intentIcon, INTENT_NAME } from '../icons.js';
 import { sfx, haptic } from '../audio.js';
 import * as FX from '../fx.js';
 import { landscape, enso, cardArt } from '../art.js';
+import { beastArt, hasBeast, heroArt } from '../beasts.js';
 import { toRun, music } from '../nav.js';
 import { openMenu } from './menu.js';
 import { coach } from '../tutorial.js';
@@ -147,13 +148,18 @@ export function mount(root) {
     const el = h('div.unit.' + (isP ? 'player' : 'enemy') + '.t-' + tier + '.uel-' + elk, { dataset: { uid: u.uid } });
     const intent = isP ? null : h('div.u-intent');
     const fig = h('div.u-fig');
-    const disc = h('div.u-disc');
-    const ens = h('img.u-enso', { alt: '', draggable: 'false' });
-    const gl = h('div.u-glyph', { text: glyph });
+    // 主角与妖兽：程序绘制的水墨全身像（未绘制的沿用墨圈 + 字）
+    const drawn = isP || hasBeast(u.id);
+    const disc = drawn ? null : h('div.u-disc');
+    const ens = drawn ? null : h('img.u-enso', { alt: '', draggable: 'false' });
+    const gl = drawn ? null : h('div.u-glyph', { text: glyph });
+    const art = drawn ? h('img.u-art', { alt: '', draggable: 'false' }) : null;
+    if (drawn) el.classList.add('drawn');
     const elSeal = isP ? null : h('div.u-el', { text: EL[elk].name });
     const ke = isP ? null : h('div.u-ke', { text: '克' });
     const name = h('div.u-name', { text: isP ? ch.name : d.name });
-    fig.append(disc, ens, gl, name);
+    if (drawn) fig.append(art, name);
+    else fig.append(disc, ens, gl, name);
     if (elSeal) fig.append(elSeal, ke, h('div.u-kill', { text: '斩' }));
     const block = h('div.u-block', { html: `${ICON.shield}<span></span>` });
     const hpFill = h('i.fill');
@@ -165,7 +171,7 @@ export function mount(root) {
     const sts = h('div.u-sts');
     const move = h('div.u-move');
     el.append(...(intent ? [intent] : []), fig, bar, sts, move);
-    const U = { u, el, fig, disc, ens, gl, intent, block, hpFill, hpLag, hpTxt, ghost, pv, sts, move, size: 0, x: 0, y: 0, stKey: '', inKey: '' };
+    const U = { u, el, fig, disc, ens, gl, art, intent, block, hpFill, hpLag, hpTxt, ghost, pv, sts, move, size: 0, x: 0, y: 0, stKey: '', inKey: '' };
     if (isP) {
       U.mech = h('div.u-mech.m-' + run.char);
       fig.append(U.mech);
@@ -187,11 +193,37 @@ export function mount(root) {
     sizeUnit(U);
     return U;
   }
+  const pq = [];
+  let pqOn = false;
+  function paintQ(f) {
+    pq.push(f);
+    if (pqOn) return;
+    pqOn = true;
+    requestAnimationFrame(function step() {
+      pq.shift()?.();
+      if (pq.length) requestAnimationFrame(step);
+      else pqOn = false;
+    });
+  }
   function sizeUnit(U) {
     const sz = figSize(U.u);
     U.size = sz;
     U.el.style.setProperty('--fs', sz + 'px');
     U.el.style.width = Math.max(sz, U.u.isP ? 170 : 150) + 'px';
+    if (U.art) {
+      // 按实际显示像素取整到 64 的档位，缩放窗口时复用缓存
+      const px = clamp(Math.ceil((sz * 1.16 * stage.scale * Math.min(2, devicePixelRatio || 1)) / 64) * 64, 192, 512);
+      if (U.artPx !== px) {
+        U.artPx = px;
+        // 首次绘制每只约 10–30ms：分帧排队，不在进场时一次卡住；画好后墨色淡入
+        paintQ(() => {
+          if (U.artPx !== px) return;
+          U.art.src = U.u.isP ? heroArt(run.char, px) : beastArt(U.u.id, U.u.el, px);
+          U.art.classList.add('on');
+        });
+      }
+      return;
+    }
     const art = U.u.isP ? cardArt(ELS.includes(ch.els[0]) ? ch.els[0] : 'none', 1) : cardArt(U.u.el, (U.u.uid.charCodeAt(1) || 0) % 3);
     U.disc.style.backgroundImage = `url(${art})`;
     U.ens.src = enso(Math.round(sz * 1.12), U.u.isP ? '#1c1a17' : U.u.el ? EL[U.u.el].deep : '#1c1a17', (U.u.uid.length * 13 + sz) % 50, { width: 0 });
@@ -256,7 +288,7 @@ export function mount(root) {
           const n = u.st[k];
           const power = k.startsWith('p_') || d.kind === 'flag';
           const showN = !(d.kind === 'flag' && n <= 1);
-          return `<span class="st ${d.debuff ? 'debuff' : power ? 'power' : 'buff'}" data-k="${k}"><b>${d.glyph}</b>${showN ? `<i>${n}</i>` : ''}</span>`;
+          return `<span class="st s-${k} ${d.debuff ? 'debuff' : power ? 'power' : 'buff'}" data-k="${k}"><b>${d.glyph}</b>${showN ? `<i>${n}</i>` : ''}</span>`;
         })
         .join('');
     }

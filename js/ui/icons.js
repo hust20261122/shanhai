@@ -28,6 +28,13 @@ export const ICON = {
   pile: S('<rect x="5" y="4" width="12" height="16" rx="1.5" fill="currentColor" opacity=".35"/><rect x="7" y="6" width="12" height="16" rx="1.5" fill="currentColor"/>'),
   discard: S('<rect x="6" y="6" width="12" height="16" rx="1.5" fill="currentColor" transform="rotate(14 12 14)"/><rect x="6" y="4" width="12" height="16" rx="1.5" fill="currentColor" opacity=".4" transform="rotate(-8 12 12)"/>'),
   fire2: S('<path d="M12 21c-3.9 0-6.5-2.6-6.5-6.2 0-3.2 2.2-5 3.4-7.6.4 1.6 1.2 2.6 2.3 3 0-3 1.6-5.6 3.8-7.2-.4 2.6.6 4.3 2.1 6.3 1.1 1.5 1.4 3 1.4 4.6C18.5 18.4 15.9 21 12 21z" fill="currentColor"/>'),
+  // 地图节点
+  claw: S('<path d="M4.5 2.5C9 8 9 15 5 21.5 6.4 15 6.2 9 3 3.6zM11 1.5c4.6 6 4.6 13.5.5 21 1.5-7 1.2-13.7-2.1-19.9zM17.5 2.5C22 8 22 15 18 21.5 19.4 15 19.2 9 16 3.6z" fill="currentColor"/>'),
+  demon: S('<path d="M3 2c1 4 3 6 5.5 7C9.6 7.6 10.7 7 12 7s2.4.6 3.5 2C18 8 20 6 21 2c1 5-.3 9-2.6 11 .4 4.4-2.6 8.5-6.4 8.5S5.2 17.4 5.6 13C3.3 11 2 7 3 2z" fill="currentColor"/><path d="M8.2 13.1l2.6 1.3M15.8 13.1l-2.6 1.3" stroke="#f6eedb" stroke-width="1.9" stroke-linecap="round"/><path d="M9.4 18.2l1-1.5 1.6 1.4 1.6-1.4 1 1.5" stroke="#f6eedb" stroke-width="1.3" fill="none" stroke-linejoin="round"/>'),
+  cloud: S('<path d="M3.5 15.6a3.9 3.9 0 0 1 3.7-5.4 5.4 5.4 0 0 1 10.2 1A3.5 3.5 0 0 1 18 18.2H6.2a2.7 2.7 0 0 1-2.7-2.6z" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linejoin="round"/><path d="M12.6 16.3a2.3 2.3 0 1 1 2.3-2.3c0 2.4-2.9 3.4-5 2.6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M7 6.2l1.3-2.2M12 4.8V2.2M17 6.2l-1.3-2.2" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>'),
+  cash: S('<circle cx="12" cy="12" r="9.6" fill="currentColor"/><circle cx="12" cy="12" r="7.4" fill="none" stroke="#f6eedb" stroke-width="1"/><rect x="9.1" y="9.1" width="5.8" height="5.8" fill="#f6eedb"/>'),
+  camp: S('<path d="M12 2.2c.8 3 4.5 4.6 4.5 8.9a4.5 4.5 0 0 1-9 0c0-2.1 1-3.4 2.2-4.3.2 1.7.8 2.6 1.7 2.8-.4-2.5-.3-5.2.6-7.4z" fill="currentColor"/><path d="M4 21.2l16-4.2M20 21.2L4 17" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/>'),
+  chest: S('<path d="M3 10.5c0-4 3-6.5 9-6.5s9 2.5 9 6.5z" fill="currentColor" opacity=".72"/><path d="M3 11h18v9.5H3z" fill="currentColor"/><rect x="10.2" y="9" width="3.6" height="5.4" rx=".9" fill="#f6eedb"/><circle cx="12" cy="12.4" r=".9" fill="currentColor"/>'),
 };
 
 // 敌人意图图标

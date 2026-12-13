@@ -19,6 +19,8 @@ function refVal(x, b, u) {
 
 export const num = (n, ref) => `<b class="n${ref != null && n > ref ? ' up' : ref != null && n < ref ? ' dn' : ''}">${n}</b>`;
 export const kw = (name) => `<em class="kw">${name}</em>`;
+// 图标化描述：一枚「图标 + 数字」的小签（图标由 CSS 绘制）。返回 null 的效果仍用文字
+export const chip = (k, n, extra = '', cls = '', inner = '') => `<span class="chip k-${k}${cls ? ' ' + cls : ''}"><i class="ci">${inner}</i>${n}${extra}</span>`;
 export const cardRef = (name) => `<em class="cref">「${name}」</em>`;
 
 const sName = (k) => kw(STATUS[k]?.name || k);
@@ -42,6 +44,18 @@ export function dmg(b, u, o = {}) {
         core = num(shown, x.c ? base : refVal(x, b, u));
       }
       return `${pre}造成${core}点伤害${hits > 1 ? `${num(hits, o.hits ? refVal(x, o.hits[0], o.hits[1]) : hits)}次` : ''}${o.pierce ? '（无视护体）' : ''}`;
+    },
+    chip(x) {
+      if (!x.c && o.labelFull) return null;
+      const hits = o.hits ? val(x, o.hits[0], o.hits[1]) : 1;
+      let core;
+      if (!x.c && o.label) core = `<b class="n">${typeof o.label === 'function' ? o.label(x) : o.label}</b>`;
+      else {
+        const base = val(x, b, u);
+        core = num(x.c && !o.noCalc ? x.c.previewAttack(x, base, o) : base, x.c ? base : refVal(x, b, u));
+      }
+      const tags = (hits > 1 ? `<small>×${hits}</small>` : '') + (o.all ? '<u>全</u>' : o.rand ? '<u>随</u>' : '') + (o.pierce ? '<u>穿</u>' : '');
+      return chip('dmg', core, tags);
     },
     async run(x) {
       const hits = o.hits ? val(x, o.hits[0], o.hits[1]) : 1;
@@ -67,6 +81,11 @@ export function blk(b, u, o = {}) {
       const shown = x.c ? x.c.previewBlock(base) : base;
       return `获得${num(shown, x.c ? base : refVal(x, b, u))}点${kw('护体')}`;
     },
+    chip(x) {
+      if (!x.c && o.label) return chip('blk', `<b class="n">${typeof o.label === 'function' ? o.label(x) : o.label}</b>`);
+      const base = val(x, b, u);
+      return chip('blk', num(x.c ? x.c.previewBlock(base) : base, x.c ? base : refVal(x, b, u)));
+    },
     async run(x) {
       await x.c.gainBlock(x.c.s.p, val(x, b, u), { card: x.card });
     },
@@ -87,6 +106,13 @@ export function apply(key, b, u, who = 'target') {
       if (who === 'all') return `对所有敌人施加${ns}层${sName(key)}`;
       if (who === 'rand') return `对随机敌人施加${ns}层${sName(key)}`;
       return `施加${ns}层${sName(key)}`;
+    },
+    chip(x) {
+      const S = STATUS[key];
+      if (!S || S.power) return null;
+      const ns = num(val(x, b, u), refVal(x, b, u));
+      const tag = who === 'all' ? '<u>全</u>' : who === 'rand' ? '<u>随</u>' : '';
+      return chip('st', ns, tag, `s-${key} ${S.debuff ? 'debuff' : 'buff'}`, S.glyph);
     },
     async run(x) {
       const n = val(x, b, u);
@@ -112,6 +138,7 @@ export function draw(b, u) {
   return {
     t: 'draw',
     text: (x) => (val(x, b, u) > 0 ? `抽${num(val(x, b, u), refVal(x, b, u))}张牌` : ''),
+    chip: (x) => (val(x, b, u) > 0 ? chip('draw', num(val(x, b, u), refVal(x, b, u))) : ''),
     run: (x) => (val(x, b, u) > 0 ? x.c.drawCards(val(x, b, u)) : null),
   };
 }
@@ -119,6 +146,7 @@ export function energy(b, u) {
   return {
     t: 'energy',
     text: (x) => `获得${num(val(x, b, u), refVal(x, b, u))}点${kw('灵力')}`,
+    chip: (x) => chip('energy', num(val(x, b, u), refVal(x, b, u))),
     async run(x) {
       x.c.s.p.energy += val(x, b, u);
       await x.c.fx.energy?.(val(x, b, u));
@@ -130,6 +158,7 @@ export function heal(b, u) {
   return {
     t: 'heal',
     text: (x) => `回复${num(val(x, b, u), refVal(x, b, u))}点生命`,
+    chip: (x) => chip('heal', num(val(x, b, u), refVal(x, b, u))),
     run: (x) => x.c.heal(x.c.s.p, val(x, b, u)),
   };
 }
@@ -137,6 +166,7 @@ export function loseHp(b, u) {
   return {
     t: 'lose',
     text: (x) => `失去${num(val(x, b, u), refVal(x, b, u))}点生命`,
+    chip: (x) => chip('lose', '-' + num(val(x, b, u), refVal(x, b, u))),
     run: (x) => x.c.loseHp(x.c.s.p, val(x, b, u)),
   };
 }
@@ -158,6 +188,7 @@ export function swords(b, u) {
   return {
     t: 'swords',
     text: (x) => `召唤${num(val(x, b, u), refVal(x, b, u))}柄${kw('飞剑')}`,
+    chip: (x) => chip('swords', '+' + num(val(x, b, u), refVal(x, b, u))),
     run: (x) => x.c.addSwords(val(x, b, u)),
   };
 }
@@ -166,6 +197,7 @@ export function heat(b, u) {
   return {
     t: 'heat',
     text: (x) => `${kw('炉温')}+${num(val(x, b, u), refVal(x, b, u))}`,
+    chip: (x) => chip('heat', '+' + num(val(x, b, u), refVal(x, b, u))),
     run: (x) => x.c.addHeat(val(x, b, u)),
   };
 }
@@ -178,6 +210,11 @@ export function plant(seedId, b = 1, u) {
       const nm = seedId === 'random' ? '随机灵种' : x.seeds?.[seedId]?.name || seedId;
       return `种下${n > 1 ? num(n, refVal(x, b, u)) + '颗' : ''}${kw(nm === '随机灵种' ? '灵种' : nm)}${nm === '随机灵种' ? '（随机）' : ''}`;
     },
+    chip(x) {
+      const n = val(x, b, u);
+      const sd = seedId === 'random' ? null : x.seeds?.[seedId];
+      return chip('plant', `<span class="cn">${sd ? sd.name : '随机'}</span>`, n > 1 ? `<small>×${n}</small>` : '', sd ? `el-${sd.el || 'wood'}` : '');
+    },
     async run(x) {
       for (let i = 0; i < val(x, b, u); i++) await x.c.plantSeed(seedId);
     },
@@ -187,6 +224,7 @@ export function growAll(b, u) {
   return {
     t: 'grow',
     text: (x) => `所有${kw('灵种')}${kw('成长')}${num(val(x, b, u), refVal(x, b, u))}`,
+    chip: (x) => chip('grow', '+' + num(val(x, b, u), refVal(x, b, u)), '<u>全</u>'),
     run: (x) => x.c.growAll(val(x, b, u)),
   };
 }

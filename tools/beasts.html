@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="zh"><head><meta charset="utf-8"><title>异兽图谱（开发用）</title>
+<link rel="stylesheet" href="../css/fonts.css">
+<style>
+body { margin: 0; background: #e9dfc8; font-family: SHKai, serif; color: #1c1a17; }
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 6px; padding: 10px; }
+.cell { background: #efe5cf; border-radius: 8px; text-align: center; padding: 4px 4px 8px; box-shadow: inset 0 0 0 1px rgba(0,0,0,.12); }
+.cell img { width: 100%; display: block; }
+.cell b { font-family: SHBrush; font-size: 22px; } .cell small { display: block; font-size: 12px; color: #6b6458; }
+</style></head><body><div class="grid" id="g"></div>
+<script type="module">
+import { beastArt, hasBeast, heroArt } from '../js/ui/beasts.js';
+import { ENEMIES } from '../js/data/enemies.js';
+const only = new URLSearchParams(location.search).get('ids');
+const ids = only ? only.split(',') : Object.keys(ENEMIES);
+const g = document.getElementById('g');
+if (new URLSearchParams(location.search).has('big')) g.style.gridTemplateColumns = 'repeat(auto-fill, minmax(600px, 1fr))';
+const PX = new URLSearchParams(location.search).has('big') ? 720 : 360;
+const t0 = performance.now();
+for (const id of ids) {
+  const d = ENEMIES[id];
+  const cell = document.createElement('div');
+  cell.className = 'cell';
+  const img = new Image();
+  img.src = beastArt(id, d.el, PX);
+  cell.append(img);
+  cell.insertAdjacentHTML('beforeend', `<b>${d.name}</b><small>${id} · ${d.el}${hasBeast(id) ? '' : ' · 未定义'}</small>`);
+  g.append(cell);
+}
+for (const c of ['sword', 'alchemy', 'spirit']) {
+  const cell = document.createElement('div');
+  cell.className = 'cell';
+  const img = new Image();
+  img.src = heroArt(c, PX);
+  cell.append(img);
+  cell.insertAdjacentHTML('beforeend', `<b>${c}</b>`);
+  g.prepend(cell);
+}
+document.title = `异兽图谱 ${Math.round(performance.now() - t0)}ms`;
+</script></body></html>

@@ -1,6 +1,6 @@
 // 卡牌的 DOM 渲染与放大查看
 import { h } from './dom.js';
-import { CARDS, cardDesc, canUpgrade, SEEDS } from '../data/cards.js';
+import { CARDS, cardDesc, cardFace, canUpgrade, SEEDS } from '../data/cards.js';
 import { EL } from '../core/elements.js';
 import { hashStr } from '../core/rng.js';
 import { cardArt } from './art.js';
@@ -33,17 +33,19 @@ export function cardEl(card, o = {}) {
     <div class="ctype">${TYPE_SHORT[def.type]}</div>
     <div class="cel">${EL[el].name}</div>
     ${ch ? `<div class="cchar" title="${ch.title}专属">${ch.glyph}</div>` : ''}
-    <div class="cdesc"><div class="cd">${cardDesc(card, o.c || null, { target: o.target, upPreview: o.upPreview })}</div></div>
+    <div class="cdesc"><div class="cd">${cardFace(card, o.c || null, { target: o.target, upPreview: o.upPreview })}</div></div>
   `;
   if (o.price != null) root.append(h('div.cprice', { html: `<i class="coin-dot"></i>${o.price}` }));
   densify(root.querySelector('.cdesc'));
   return root;
 }
 
-// 描述过长时缩小字号
+// 描述过长时缩小字号（只数文字部分，图标签不算）
 function densify(desc) {
   if (!desc) return;
-  const len = desc.textContent.length;
+  let len = 0;
+  for (const t of desc.querySelectorAll('.ctx')) len += t.textContent.length;
+  len += desc.querySelectorAll('.chip').length * 4;
   desc.classList.toggle('dense', len > 30 && len <= 42);
   desc.classList.toggle('denser', len > 42);
 }
@@ -52,7 +54,7 @@ function densify(desc) {
 export function refreshCard(root, card, c, target) {
   const desc = root.querySelector('.cdesc');
   if (desc) {
-    const html = cardDesc(card, c, { target });
+    const html = cardFace(card, c, { target });
     const inner = desc.firstElementChild;
     if (inner && inner._html !== html) {
       inner.innerHTML = html;
@@ -108,6 +110,7 @@ export function inspectCard(card, o = {}) {
     side.append(
       h('div.kw-head', { html: `<b class="el-txt el-${el}">${EL[el].name}</b> · ${TYPE_NAME[def.type]} · ${RARITY_NAME[def.rar]}${def.char ? ` · ${CHARACTERS[def.char].title}专属` : ''}` }),
     );
+    side.append(h('div.kw-full', { html: cardDesc(shown, o.c || null, { target: o.target, upPreview: showUp }) }));
     for (const k of keywordsOf(shown)) side.append(h('div.kw-item', h('b', { text: k.name }), h('span', { text: k.desc })));
     if (def.flavor) side.append(h('div.kw-flavor', { text: def.flavor }));
     if (o.allowUpgradePreview !== false && canUpgrade(card)) {

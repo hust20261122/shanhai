@@ -8,6 +8,7 @@ import { EL } from '../../core/elements.js';
 import { ASC_DESC, MAX_ASC } from '../../engine/asc.js';
 import { newRun } from '../../engine/run.js';
 import { enso, landscape, cardArt } from '../art.js';
+import { heroArt } from '../beasts.js';
 import { sfx } from '../audio.js';
 import { go, toRun } from '../nav.js';
 
@@ -26,7 +27,7 @@ export function mount(root) {
     const el = h(
       'button.cs-card',
       { style: { '--c': ch.color } },
-      h('div.cs-fig', h('div.cs-disc', { style: { backgroundImage: `url(${cardArt(ch.els[0], 1)})` } }), h('img', { src: enso(170, '#1c1a17', 5 + id.length), alt: '' }), h('span', { text: ch.glyph })),
+      h('div.cs-fig.drawn', h('img.cs-hero', { src: heroArt(id, 320), alt: '' })),
       h(
         'div.cs-info',
         h('div.cs-name', h('b', { text: ch.name }), h('small', { text: `${ch.title} · ${ch.sect}` })),

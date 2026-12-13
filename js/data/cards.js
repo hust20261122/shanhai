@@ -497,6 +497,36 @@ export function cardDesc(card, c = null, o = {}) {
   return html;
 }
 
+// 牌面：图标化的效果签（「剑 6×2」「盾 5」），只有独特效果才写字；完整文字见放大查看
+export function cardFace(card, c = null, o = {}) {
+  const def = CARDS[card.id];
+  const up = !!card.up;
+  const x = { c, card, def, up, target: o.target || null, sheng: false, n: c ? c.s.chain.n : 0, X: c ? c.s.p.energy : 0, el: card.el || def.el, cards: CARDS, seeds: SEEDS, upPreview: !!o.upPreview };
+  if (c) x.el = c.playEl(card);
+  const k = cardKw(card);
+  const one = (e) => {
+    const cp = e.chip ? e.chip(x) : null;
+    if (cp === '') return '';
+    if (cp) return cp;
+    const t = e.text(x);
+    return t ? `<span class="ctx">${t}</span>` : '';
+  };
+  let html = '';
+  const pre = [];
+  if (k.innate) pre.push('固有');
+  if (k.unplayable) pre.push('不能打出');
+  if (pre.length) html += `<div class="ktags">${pre.map((t) => `<span class="ktag">${t}</span>`).join('')}</div>`;
+  const main = (def.fx || []).map(one).filter(Boolean).join('');
+  if (main) html += `<div class="chips">${main}</div>`;
+  if (def.sheng?.length) html += `<div class="sheng"><i>生</i>${def.sheng.map(one).filter(Boolean).join('')}</div>`;
+  const tail = [];
+  if (k.retain) tail.push('保留');
+  if (k.ethereal) tail.push('虚无');
+  if (k.exhaust || card.m?.exhaustOnce) tail.push('消耗');
+  if (tail.length) html += `<div class="ktags">${tail.map((t) => `<span class="ktag">${t}</span>`).join('')}</div>`;
+  return html;
+}
+
 // 卡池（可在奖励、商店中出现的牌）
 export function cardPool(charId) {
   return Object.values(CARDS).filter((d) => ['C', 'U', 'R'].includes(d.rar) && (!d.char || d.char === charId));

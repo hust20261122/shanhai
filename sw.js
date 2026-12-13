@@ -1,5 +1,5 @@
 // 由 tools/gen_sw.py 生成，请勿手改
-const VERSION = 'shanhai-28b474fd9af0';
+const VERSION = 'shanhai-d1445efdc98f';
 const FILES = [
 "./",
 "index.html",
@@ -30,6 +30,7 @@ const FILES = [
 "js/main.js",
 "js/ui/art.js",
 "js/ui/audio.js",
+"js/ui/beasts.js",
 "js/ui/cardview.js",
 "js/ui/dom.js",
 "js/ui/fx.js",

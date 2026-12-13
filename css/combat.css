@@ -332,3 +332,21 @@
 .bark.foe { color: #fbeed6; background: #2a1c18; box-shadow: inset 0 0 0 2px #b5301f, 0 6px 18px rgba(0, 0, 0, .45); font-family: var(--f-brush); font-size: 25px; }
 .bark.foe { transform: translate(-50%, 0); }
 .bark.foe::after { top: -9px; bottom: auto; background: #2a1c18; box-shadow: -2px -2px 0 0 #b5301f; }
+
+/* —— 水墨妖兽全身像 —— */
+.u-art {
+  position: absolute; left: -8%; bottom: 3%; width: 116%; height: auto; pointer-events: none; transform-origin: 50% 100%;
+  animation: breatheB 4.2s ease-in-out infinite; opacity: 0; transition: opacity .45s;
+}
+.u-art.on { opacity: 1; }
+.unit.enemy:nth-child(2n) .u-art { animation-delay: -1.6s; }
+.unit.enemy:nth-child(3n) .u-art { animation-delay: -2.7s; }
+@keyframes breatheB { 50% { transform: scale(1.012, 1.03); } }
+.unit.drawn .u-name { bottom: -8px; }
+.unit.drawn .u-el { top: 2%; right: -2%; }
+.unit.drawn .u-ke { top: 2%; left: -2%; }
+/* 可选目标：脚下一圈椭圆（代替圆形虚线） */
+.unit.drawn.targetable .u-fig::before { inset: auto 4% -4% 4%; height: 20%; border-radius: 50%; animation: tgPulse 1.3s ease-in-out infinite; }
+.unit.drawn.aimed .u-fig::before { inset: auto 2% -5% 2%; height: 22%; background: radial-gradient(closest-side, rgba(255, 90, 50, .28), transparent); }
+@keyframes tgPulse { 50% { opacity: .4; } }
+.unit.player.drawn .u-art { left: -14%; width: 128%; animation-duration: 5s; }

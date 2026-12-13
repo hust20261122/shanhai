@@ -11,6 +11,7 @@ import { EL, ELS } from '../../core/elements.js';
 import { cardEl, inspectCard } from '../cardview.js';
 import { sfx } from '../audio.js';
 import { landscape, enso } from '../art.js';
+import { beastArt, hasBeast } from '../beasts.js';
 import { go } from '../nav.js';
 
 const RAR = { S: '起始', C: '凡品', U: '灵品', R: '仙品', B: '至宝', P: '坊市', E: '奇遇' };
@@ -103,16 +104,30 @@ export function mount(root) {
       const wrap = h('div.cx-list');
       const tierOrd = { normal: 0, elite: 1, boss: 2 };
       const list = collectable.enemies.slice();
+      // 异兽图：逐只在空闲时绘制，未遭遇的只显出墨影
+      const later = [];
       for (const id of list) {
         const d = ENEMIES[id];
         const seen = meta.seen.enemies[id];
+        const drawn = hasBeast(id);
+        if (drawn) later.push(id);
         wrap.append(
           h('div.cx-row.enemy' + (seen ? '' : '.unseen'), {
-            html: `<i class="cx-eg uel-${d.el}" style="background-image:url(${enso(64, '#1c1a17', id.length)})">${seen ? d.glyph : '？'}</i><div><b>${seen ? d.name : '？？？'}</b><small>${seen ? `<span class="el-txt el-${d.el}">${EL[d.el].name}</span> · ${TIER[d.tier || 'normal']}` : TIER[d.tier || 'normal']}</small><p>${seen ? d.lore || '' : '尚未遭遇'}</p></div>`,
+            html: `${drawn ? `<i class="cx-eg drawn" data-id="${id}"></i>` : `<i class="cx-eg uel-${d.el}" style="background-image:url(${enso(64, '#1c1a17', id.length)})">${seen ? d.glyph : '？'}</i>`}<div><b>${seen ? d.name : '？？？'}</b><small>${seen ? `<span class="el-txt el-${d.el}">${EL[d.el].name}</span> · ${TIER[d.tier || 'normal']}` : TIER[d.tier || 'normal']}</small><p>${seen ? d.lore || '' : '尚未遭遇'}</p></div>`,
           }),
         );
       }
       body.append(wrap);
+      const idle = globalThis.requestIdleCallback || ((f) => setTimeout(f, 16));
+      const step = () => {
+        if (!wrap.isConnected) return;
+        for (const id of later.splice(0, 3)) {
+          const slot = wrap.querySelector(`.cx-eg[data-id="${id}"]`);
+          if (slot) slot.append(h('img', { src: beastArt(id, ENEMIES[id].el, 192), alt: '' }));
+        }
+        if (later.length) idle(step);
+      };
+      idle(step);
     } else {
       const wrap = h('div.cx-list');
       for (const id of collectable.potions) {

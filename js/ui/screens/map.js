@@ -8,10 +8,13 @@ import { topbar } from '../topbar.js';
 import { deckView, tip, toast } from '../overlays.js';
 import { sfx } from '../audio.js';
 import { landscape, enso } from '../art.js';
+import { ICON } from '../icons.js';
+import { beastArt, hasBeast } from '../beasts.js';
 import { toRun, music } from '../nav.js';
 import { openMenu } from './menu.js';
 import * as FX from '../fx.js';
 
+const NODE_IC = { fight: 'claw', elite: 'demon', event: 'cloud', shop: 'cash', rest: 'camp', treasure: 'chest' };
 export const NODE = {
   fight: { g: '妖', name: '妖兽', desc: '与山间妖兽交手，胜后可获得卡牌与金币。' },
   elite: { g: '凶', name: '大妖', desc: '凶悍的大妖，危险，但必定掉落一件法宝。' },
@@ -111,7 +114,7 @@ export function mount(root) {
     if (n.id === curId) cls.push('current');
     if (isReach) cls.push('reach');
     if (!isReach && !onPath(n.id) && (run.pos ? n.r <= (map.nodes[run.pos]?.r ?? -1) : false)) cls.push('past');
-    const b = h('button.' + cls.join('.'), { html: `<span>${t.g}</span>`, style: { left: X(n) + 'px', top: Y(n) + 'px' } });
+    const b = h('button.' + cls.join('.'), { html: ICON[NODE_IC[n.type]], style: { left: X(n) + 'px', top: Y(n) + 'px' } });
     b.addEventListener('click', (e) => {
       e.stopPropagation();
       if (isReach) choose(n.id, b);
@@ -128,7 +131,7 @@ export function mount(root) {
     'button.mboss' + (bossReach ? '.reach' : '') + (run.pos === 'boss' ? '.current' : ''),
     { style: { left: bossPos.x + 'px', top: bossPos.y + 'px' } },
     h('img', { src: enso(190, '#7d1d10', 11), alt: '' }),
-    h('span.mb-g', { text: bd.glyph }),
+    hasBeast(bossIds[0]) ? h('img.mb-art', { src: beastArt(bossIds[0], bd.el, 320), alt: '' }) : h('span.mb-g', { text: bd.glyph }),
     h('span.mb-n', { text: bd.name }),
   );
   bossEl.addEventListener('click', (e) => {
@@ -141,7 +144,7 @@ export function mount(root) {
   // 图例
   const legend = h(
     'div.map-legend',
-    ...['fight', 'elite', 'event', 'shop', 'rest', 'treasure'].map((t) => h('div.lg-row', h('span.lg-g.t-' + t, { text: NODE[t].g }), h('span', { text: NODE[t].name }))),
+    ...['fight', 'elite', 'event', 'shop', 'rest', 'treasure'].map((t) => h('div.lg-row', h('span.lg-g.t-' + t, { html: ICON[NODE_IC[t]] }), h('span', { text: NODE[t].name }))),
   );
   root.append(legend);
   if (P) {
