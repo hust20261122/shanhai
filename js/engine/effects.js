@@ -20,7 +20,9 @@ function refVal(x, b, u) {
 export const num = (n, ref) => `<b class="n${ref != null && n > ref ? ' up' : ref != null && n < ref ? ' dn' : ''}">${n}</b>`;
 export const kw = (name) => `<em class="kw">${name}</em>`;
 // 图标化描述：一枚「图标 + 数字」的小签（图标由 CSS 绘制）。返回 null 的效果仍用文字
-export const chip = (k, n, extra = '', cls = '', inner = '') => `<span class="chip k-${k}${cls ? ' ' + cls : ''}"><i class="ci">${inner}</i>${n}${extra}</span>`;
+// 伤害、护体、抽牌这类一看就懂的用图标；状态与流派机制（飞剑、炉温、成长）图标难猜，直接写名字（label）
+export const chip = (k, n, extra = '', cls = '', inner = '', label = '') =>
+  `<span class="chip k-${k}${cls ? ' ' + cls : ''}${label ? ' lb' : ''}">${label ? `<i class="cl">${label}</i>` : `<i class="ci">${inner}</i>`}${n}${extra}</span>`;
 export const cardRef = (name) => `<em class="cref">「${name}」</em>`;
 
 const sName = (k) => kw(STATUS[k]?.name || k);
@@ -112,7 +114,7 @@ export function apply(key, b, u, who = 'target') {
       if (!S || S.power) return null;
       const ns = num(val(x, b, u), refVal(x, b, u));
       const tag = who === 'all' ? '<u>全</u>' : who === 'rand' ? '<u>随</u>' : '';
-      return chip('st', ns, tag, `s-${key} ${S.debuff ? 'debuff' : 'buff'}`, S.glyph);
+      return chip('st', ns, tag, `s-${key} ${S.debuff ? 'debuff' : 'buff'}`, '', S.name);
     },
     async run(x) {
       const n = val(x, b, u);
@@ -188,7 +190,7 @@ export function swords(b, u) {
   return {
     t: 'swords',
     text: (x) => `召唤${num(val(x, b, u), refVal(x, b, u))}柄${kw('飞剑')}`,
-    chip: (x) => chip('swords', '+' + num(val(x, b, u), refVal(x, b, u))),
+    chip: (x) => chip('swords', '+' + num(val(x, b, u), refVal(x, b, u)), '', '', '', '飞剑'),
     run: (x) => x.c.addSwords(val(x, b, u)),
   };
 }
@@ -197,7 +199,7 @@ export function heat(b, u) {
   return {
     t: 'heat',
     text: (x) => `${kw('炉温')}+${num(val(x, b, u), refVal(x, b, u))}`,
-    chip: (x) => chip('heat', '+' + num(val(x, b, u), refVal(x, b, u))),
+    chip: (x) => chip('heat', '+' + num(val(x, b, u), refVal(x, b, u)), '', '', '', '炉温'),
     run: (x) => x.c.addHeat(val(x, b, u)),
   };
 }
@@ -224,7 +226,7 @@ export function growAll(b, u) {
   return {
     t: 'grow',
     text: (x) => `所有${kw('灵种')}${kw('成长')}${num(val(x, b, u), refVal(x, b, u))}`,
-    chip: (x) => chip('grow', '+' + num(val(x, b, u), refVal(x, b, u)), '<u>全</u>'),
+    chip: (x) => chip('grow', '+' + num(val(x, b, u), refVal(x, b, u)), '<u>全</u>', '', '', '成长'),
     run: (x) => x.c.growAll(val(x, b, u)),
   };
 }
@@ -237,7 +239,7 @@ export function custom(text, run, o = {}) {
 export const KEYWORDS = {
   护体: '抵挡等量伤害。你的护体在你的回合开始时清零。',
   灵力: '打出卡牌消耗的能量，每回合开始时回满（默认 3 点）。',
-  相生: '木→火→土→金→水→木。若此牌的属性正好被上一张牌的属性所生，就触发「生」：额外结算「生：」后的效果，势+1。',
+  相生: '木→火→土→金→水→木。上一张牌的属性生此牌的属性时（如先打木牌、再打火牌）即为相生：额外结算牌上「木生」「火生」等标记后的效果，势+1。',
   生: '相生时额外结算的效果。上一张牌的属性生此牌的属性时触发（木生火、火生土、土生金、金生水、水生木）。',
   势: '当前相生链的长度。势达到 5 时触发五行归一。',
   五行归一: '连续五张牌依次相生、五行齐全时触发：获得 1 点灵力、抽 1 张牌，并对所有敌人造成 10 点伤害。',

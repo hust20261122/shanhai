@@ -1,6 +1,6 @@
 // 卡牌的 DOM 渲染与放大查看
 import { h } from './dom.js';
-import { CARDS, cardDesc, cardFace, canUpgrade, SEEDS } from '../data/cards.js';
+import { CARDS, cardDesc, cardFace, cardTail, canUpgrade, SEEDS } from '../data/cards.js';
 import { EL } from '../core/elements.js';
 import { hashStr } from '../core/rng.js';
 import { cardArt } from './art.js';
@@ -17,6 +17,14 @@ export function costText(card, c) {
   return String(card.up && def.costU != null ? def.costU : def.cost);
 }
 
+const TAIL_CLS = { 保留: 'rt', 虚无: 'et', 消耗: 'ex' };
+const tailHtml = (card) => {
+  const t = cardTail(card);
+  return t.length ? `<div class="ctail">${t.map((n) => `<span class="${TAIL_CLS[n]}">${n}</span>`).join('')}</div>` : '';
+};
+// 品阶印：灵品、仙品在牌顶正中压一枚小印（凡品、起始牌不压）
+const RAR_SEAL = { U: '灵', R: '仙' };
+
 export function cardEl(card, o = {}) {
   const def = CARDS[card.id];
   const el = card.el || def.el;
@@ -29,12 +37,14 @@ export function cardEl(card, o = {}) {
   root.innerHTML = `
     <div class="cbg"></div>
     <div class="cart" style="background-image:url(${cardArt(el, variant)})"><img class="cill" alt="" draggable="false"></div>
-    <div class="cname"><span>${def.name}${card.up ? '+' : ''}</span></div>
+    <div class="cname"><span>${def.name}${card.up ? '<b class="cup">+</b>' : ''}</span></div>
+    ${RAR_SEAL[def.rar] ? `<div class="crar" title="${RARITY_NAME[def.rar]}">${RAR_SEAL[def.rar]}</div>` : ''}
     ${cost !== '' ? `<div class="ccost${o.c && +cost < +baseCost ? ' cheap' : ''}${o.c && +cost > +baseCost ? ' dear' : ''}">${cost}</div>` : ''}
     <div class="ctype">${TYPE_SHORT[def.type]}</div>
     <div class="cel">${EL[el].name}</div>
     ${ch ? `<div class="cchar" title="${ch.title}专属">${ch.glyph}</div>` : ''}
     <div class="cdesc"><div class="cd">${cardFace(card, o.c || null, { target: o.target, upPreview: o.upPreview })}</div></div>
+    ${tailHtml(card)}
   `;
   if (o.price != null) root.append(h('div.cprice', { html: `<i class="coin-dot"></i>${o.price}` }));
   densify(root.querySelector('.cdesc'));
@@ -98,14 +108,57 @@ function pumpInk() {
   else inkOn = false;
 }
 
-// 描述过长时缩小字号（只数文字部分，图标签不算）
+// 描述过长时缩小字号：先按字数估一档，挂到页面后再实际量一次，放不下就继续收小
+const LV = ['', 'dense', 'denser', 'densest'];
 function densify(desc) {
   if (!desc) return;
   let len = 0;
   for (const t of desc.querySelectorAll('.ctx')) len += t.textContent.length;
   len += desc.querySelectorAll('.chip').length * 4;
-  desc.classList.toggle('dense', len > 30 && len <= 42);
-  desc.classList.toggle('denser', len > 42);
+  for (const c of LV) if (c) desc.classList.remove(c);
+  const lv = len > 52 ? 2 : len > 36 ? 1 : 0;
+  if (lv) desc.classList.add(LV[lv]);
+  queueFit(desc);
+}
+const fitQ = new Map();
+let fitOn = false;
+function queueFit(desc) {
+  fitQ.set(desc, 0);
+  if (!fitOn) {
+    fitOn = true;
+    requestAnimationFrame(runFit);
+  }
+}
+function runFit() {
+  fitOn = false;
+  // 每轮先统一量、再统一改，一帧最多三轮排版
+  for (let round = 0; round < 3; round++) {
+    const over = [];
+    for (const [d, tries] of fitQ) {
+      if (!d.isConnected || !d.clientHeight) {
+        // 还没上屏（或在隐藏层里）：之后几帧再试，仍不行就作罢
+        if (round === 0) tries < 4 ? fitQ.set(d, tries + 1) : fitQ.delete(d);
+        continue;
+      }
+      if (d.firstElementChild.scrollHeight > d.clientHeight + 1) over.push(d);
+      else fitQ.delete(d);
+    }
+    if (!over.length) break;
+    for (const d of over) {
+      const i = LV.findIndex((c) => c && d.classList.contains(c));
+      const next = LV[Math.max(0, i) + 1];
+      if (!next) {
+        fitQ.delete(d);
+        continue;
+      }
+      if (i > 0) d.classList.remove(LV[i]);
+      d.classList.add(next);
+    }
+  }
+  if (fitQ.size) {
+    fitOn = true;
+    requestAnimationFrame(runFit);
+  }
 }
 
 // 更新卡牌上的动态数值（战斗中）
@@ -129,9 +182,15 @@ export function refreshCard(root, card, c, target) {
     cost.classList.toggle('cheap', now !== 'X' && +now < +base);
     cost.classList.toggle('dear', now !== 'X' && +now > +base);
   }
+  const tail = tailHtml(card);
+  const oldTail = root.querySelector('.ctail');
+  if ((oldTail?.outerHTML || '') !== tail) {
+    oldTail?.remove();
+    if (tail) root.querySelector('.cdesc').insertAdjacentHTML('afterend', tail);
+  }
   const name = root.querySelector('.cname span');
   const def = CARDS[card.id];
-  if (name) name.textContent = def.name + (card.up ? '+' : '');
+  if (name) name.innerHTML = def.name + (card.up ? '<b class="cup">+</b>' : '');
   root.classList.toggle('up', !!card.up);
   const el = card.el || def.el;
   for (const k of Object.keys(EL)) root.classList.toggle('el-' + k, k === el);

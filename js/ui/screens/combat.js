@@ -4,7 +4,7 @@ import { stage, toStage, rectOf } from '../stage.js';
 import { app, settings, meta, persistRun, persistMeta, markSeen } from '../state.js';
 import { Combat, NOFX } from '../../engine/combat.js';
 import { afterCombat } from '../../engine/run.js';
-import { CARDS, SEEDS } from '../../data/cards.js';
+import { CARDS, SEEDS, cardDesc } from '../../data/cards.js';
 import { ENEMIES, ACTS } from '../../data/enemies.js';
 import { RELICS } from '../../data/relics.js';
 import { POTIONS } from '../../data/potions.js';
@@ -12,7 +12,7 @@ import { CHARACTERS } from '../../data/characters.js';
 import { STATUS } from '../../engine/statuses.js';
 import { EL, ELS, GEN, OVER, isEl, overBy } from '../../core/elements.js';
 import { cnNum, clamp } from '../../core/util.js';
-import { cardEl, refreshCard, inspectCard, statusInfo, seedDesc } from '../cardview.js';
+import { cardEl, refreshCard, inspectCard, statusInfo, seedDesc, keywordsOf } from '../cardview.js';
 import { deckView, toast, tip, hideTip, modal, confirmBox, elementChoice, potionHtml } from '../overlays.js';
 import { topbar } from '../topbar.js';
 import { ICON, intentIcon, INTENT_NAME } from '../icons.js';
@@ -56,6 +56,7 @@ export function mount(root) {
   const shade = h('div.cb-shade' + (ACTS[run.act].theme === 'guixu' ? '.dark' : ''));
   const field = h('div.cb-field');
   const hint = h('div.cb-hint');
+  const ctip = h('div.cb-ctip'); // 选中 / 悬停手牌时的释义：完整描述 + 词条解释
   const wheel = h('div.cb-wheel');
   const energy = h('div.cb-energy', { title: '灵力' });
   const pDraw = pileBtn('draw', '抽牌堆', ICON.pile);
@@ -70,7 +71,7 @@ export function mount(root) {
     onMenu: () => openMenu({ inCombat: true }),
     onPotion: (i, el) => potionClick(i, el),
   });
-  root.append(bg, shade, field, wheel, energy, pDraw.el, pDisc.el, pExh.el, endBtn, hint, handLayer, arrow.el, banner, tb.el);
+  root.append(bg, shade, field, wheel, energy, pDraw.el, pDisc.el, pExh.el, endBtn, hint, handLayer, ctip, arrow.el, banner, tb.el);
   root.classList.add('combat');
 
   // ---------- 布局 ----------
@@ -534,6 +535,53 @@ export function mount(root) {
       el.style.zIndex = p.z;
       el._slot = p;
     });
+    updateCtip(list, sl);
+  }
+  // 释义框：竖屏放在选中牌上方（避开右侧的五行轮），横屏放在选中牌旁边
+  let ctipKey = '';
+  function updateCtip(list, sl) {
+    const uid = drag?.moved ? null : selUid || hoverUid;
+    const i = uid ? list.findIndex((c) => c.uid === uid) : -1;
+    if (i < 0 || !myInput()) return hideCtip();
+    const card = list[i];
+    const kws = keywordsOf(card).filter((k) => k.name !== '克制' && k.name !== '相生');
+    const html = `<div class="ct-d">${cardDesc(card, c, { target: hoverTarget })}</div>${kws.map((k) => `<div class="ct-k"><b>${k.name}</b>${k.desc}</div>`).join('')}`;
+    if (html !== ctipKey) {
+      ctipKey = html;
+      ctip.innerHTML = html;
+    }
+    const p = sl[i];
+    const hw = 75 * p.s,
+      cardTop = p.y - 106 * p.s,
+      cardBot = p.y + 106 * p.s;
+    let left, bottom, w;
+    if (L.P) {
+      const wl = L.wheel.x - L.wheel.r - 30; // 五行轮左缘
+      w = Math.min(wl - 36, 470);
+      left = clamp(p.x - w / 2, 20, wl - 16 - w);
+      bottom = Math.min(cardTop, parseFloat(hint.style.top) || cardTop - 58) - 10;
+    } else {
+      w = stage.scale < 0.8 ? 330 : 300;
+      left = p.x < L.W / 2 ? p.x + hw + 14 : p.x - hw - 14 - w;
+      bottom = cardBot;
+    }
+    ctip.style.width = w + 'px';
+    // 不压住妖兽和血条：放不下时只留描述，略去词条解释
+    let floor = L.top;
+    for (const e of s.enemies) {
+      const U = e.alive && units.get(e.uid);
+      if (!U) continue;
+      const r = rectOf(U.el);
+      if (r.x + r.w > left && r.x < left + w) floor = Math.max(floor, r.y + r.h);
+    }
+    ctip.classList.remove('brief');
+    if (bottom - ctip.offsetHeight < floor + 6) ctip.classList.add('brief');
+    ctip.style.left = Math.round(left) + 'px';
+    ctip.style.top = Math.round(Math.max(L.top + 8, bottom - ctip.offsetHeight)) + 'px';
+    ctip.classList.add('show');
+  }
+  function hideCtip() {
+    ctip.classList.remove('show');
   }
   function slotOf(uid) {
     const list = s.hand.filter((c) => cards.has(c.uid));
@@ -946,6 +994,7 @@ export function mount(root) {
     const card = uid && s.hand.find((x) => x.uid === uid);
     const el = card && cards.get(card.uid);
     if (el) refreshCard(el, card, c, t);
+    if (selUid) layoutHand();
   }
   function showCounters(card) {
     const el = card ? c.playEl(card) : null;
@@ -1250,6 +1299,7 @@ export function mount(root) {
     async playCard(card, target, chn) {
       selUid = null;
       hoverUid = null;
+      hideCtip();
       showCounters(null);
       showHint('');
       let el = cards.get(card.uid);

@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="zh"><head><meta charset="utf-8"><title>卡面排版（开发用）</title>
+<link rel="stylesheet" href="../css/fonts.css">
+<link rel="stylesheet" href="../css/base.css">
+<link rel="stylesheet" href="../css/card.css">
+<style>
+html, body { overflow: auto !important; height: auto !important; position: static !important; }
+body { margin: 0; background: #e9dfc8; }
+.grid { display: flex; flex-wrap: wrap; gap: 14px 10px; padding: 12px; }
+.slot { position: relative; width: 150px; height: 212px; }
+.slot.bad { outline: 3px solid #e0302a; outline-offset: 3px; }
+.slot .lbl { position: absolute; top: 214px; left: 0; right: 0; text-align: center; font-size: 11px; color: #6b6458; }
+</style></head><body><div class="grid" id="g"></div>
+<script type="module">
+// 每张牌（含升级版）按游戏里的样式摆出来；描述放不下的牌标红框
+// ?ids=a,b 只看几张；?up 只看升级版；?bad 只看放不下的
+import { CARDS } from '../js/data/cards.js';
+import { cardEl } from '../js/ui/cardview.js';
+await document.fonts.ready;
+const q = new URLSearchParams(location.search);
+const ids = q.get('ids') ? q.get('ids').split(',') : Object.keys(CARDS);
+const g = document.getElementById('g');
+let bad = 0;
+const all = [];
+for (const id of ids)
+  for (const up of q.has('up') ? [true] : [false, true]) {
+    const slot = document.createElement('div');
+    slot.className = 'slot';
+    const el = cardEl({ id, up });
+    slot.append(el);
+    slot.insertAdjacentHTML('beforeend', `<span class="lbl">${id}${up ? '+' : ''}</span>`);
+    g.append(slot);
+    all.push([slot, el]);
+  }
+// 等自动收字（每帧一轮）做完再量
+for (let i = 0; i < 6; i++) await new Promise((r) => requestAnimationFrame(r));
+for (const [slot, el] of all) {
+  const d = el.querySelector('.cdesc');
+  const over = d.querySelector('.cd').scrollHeight - d.clientHeight;
+  slot.dataset.fit = d.className.replace('cdesc', '').trim() || '-';
+  if (over > 1) {
+    bad++;
+    slot.classList.add('bad');
+    slot.title = `超出 ${over}px`;
+  } else if (q.has('bad')) slot.remove();
+}
+const lv = {};
+for (const [slot] of all) lv[slot.dataset.fit] = (lv[slot.dataset.fit] || 0) + 1;
+console.log('字号档位', JSON.stringify(lv));
+document.title = `卡面排版：${bad} 张放不下`;
+</script></body></html>

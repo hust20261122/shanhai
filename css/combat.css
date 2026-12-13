@@ -217,6 +217,26 @@
 }
 .cb-hint.show { opacity: 1; transform: translateX(-50%); }
 
+/* 手牌释义：选中或悬停时显示完整描述与词条解释 */
+.cb-ctip {
+  position: absolute; left: 0; top: 0; z-index: 35; pointer-events: none; opacity: 0; visibility: hidden; transition: opacity .15s, visibility 0s .15s;
+  padding: 12px 16px 13px; border-radius: 10px; background: rgba(28, 26, 23, .9); color: #f3ead6;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, .35), inset 0 0 0 1px rgba(232, 200, 120, .28);
+  font-size: 20px; line-height: 1.42;
+}
+.cb-ctip.show { opacity: 1; visibility: visible; transition: opacity .15s; }
+.compact .cb-ctip { font-size: 23px; }
+.cb-ctip.brief .ct-k { display: none; }
+.cb-ctip .ct-d { color: #fff8e6; }
+.cb-ctip b.n { font-weight: 700; color: #ffe2a0; }
+.cb-ctip b.n.up { color: #a6ff8c; } .cb-ctip b.n.dn { color: #ff9a8a; }
+.cb-ctip .kw { font-style: normal; color: #ffd98a; }
+.cb-ctip .sheng { margin-top: 4px; color: #f3d98a; }
+.cb-ctip .sheng > i { font-style: normal; font-family: var(--f-brush); margin-right: 6px; padding: 0 5px 1px; border-radius: 4px; background: rgba(232, 200, 120, .25); }
+.cb-ctip .kwl { margin-top: 4px; color: #d8c8a8; }
+.cb-ctip .ct-k { margin-top: 7px; padding-top: 6px; border-top: 1px solid rgba(232, 200, 120, .18); font-size: .84em; line-height: 1.38; color: #d9cfbb; }
+.cb-ctip .ct-k > b { font-weight: 400; font-family: var(--f-brush); color: #ffd98a; margin-right: 8px; }
+
 /* 手牌 */
 .cb-hand { position: absolute; inset: 0; z-index: 30; pointer-events: none; }
 .cb-hand .card { pointer-events: auto; }

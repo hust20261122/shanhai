@@ -1,5 +1,6 @@
 // 卡牌数据。数值写作 (基础, 升级后)。描述文字由效果自动生成。
 import { dmg, blk, apply, gain, draw, energy, heal, loseHp, addCard, swords, heat, plant, growAll, custom, val, num, kw, cardRef } from '../engine/effects.js';
+import { EL, genBy } from '../core/elements.js';
 
 export const CARDS = {};
 export const SEEDS = {};
@@ -79,7 +80,7 @@ C('zhantie', {
   fx: [
     dmg(8, 11),
     custom(
-      (x) => `若目标有${kw('破绽')}，再造成${num(x.c ? x.c.previewAttack(x, x.up ? 11 : 8) : x.up ? 11 : 8, x.c ? (x.up ? 11 : 8) : x.upPreview ? 8 : null)}点伤害`,
+      (x) => `目标有${kw('破绽')}时再造成${num(x.c ? x.c.previewAttack(x, x.up ? 11 : 8) : x.up ? 11 : 8, x.c ? (x.up ? 11 : 8) : x.upPreview ? 8 : null)}点伤害`,
       async (x) => { if (x.target?.alive && x.target.st.vuln) await x.c.attack(x, x.target, x.up ? 11 : 8); },
       { target: 'enemy' },
     ),
@@ -101,7 +102,7 @@ C('renyu', {
 C('qianchui', {
   name: '千锤百炼', el: 'metal', type: 'skl', rar: 'U', cost: 1, costU: 0, glyph: '锤',
   fx: [
-    custom('升级手中一张牌（本场战斗）', async (x) => {
+    custom('升级一张手牌（仅本场）', async (x) => {
       const cands = handOthers(x).filter(canUpgrade);
       const [c] = await x.c.choose(cands, { prompt: '选择一张牌升级' });
       if (c) { c.up = true; await x.c.fx.upgradeFlash?.(c); }
@@ -488,7 +489,12 @@ export function cardDesc(card, c = null, o = {}) {
   if (pre.length) html += pre.join('。') + '。';
   const main = (def.fx || []).map((e) => e.text(x)).filter(Boolean).join('。');
   if (main) html += main + '。';
-  if (def.sheng?.length) html += `<div class="sheng"><i>生</i>${def.sheng.map((e) => e.text(x)).join('，')}。</div>`;
+  if (def.sheng?.length) {
+    const ge = genBy(x.el);
+    html += ge
+      ? `<div class="sheng"><i>${EL[ge].name}生</i>上一张为${EL[ge].name}属性牌时：${def.sheng.map((e) => e.text(x)).join('，')}。</div>`
+      : `<div class="sheng"><i>生</i>${def.sheng.map((e) => e.text(x)).join('，')}。</div>`;
+  }
   const tail = [];
   if (k.retain) tail.push('保留');
   if (k.ethereal) tail.push('虚无');
@@ -518,13 +524,22 @@ export function cardFace(card, c = null, o = {}) {
   if (pre.length) html += `<div class="ktags">${pre.map((t) => `<span class="ktag">${t}</span>`).join('')}</div>`;
   const main = (def.fx || []).map(one).filter(Boolean).join('');
   if (main) html += `<div class="chips">${main}</div>`;
-  if (def.sheng?.length) html += `<div class="sheng"><i>生</i>${def.sheng.map(one).filter(Boolean).join('')}</div>`;
+  if (def.sheng?.length) {
+    // 「生」签写明由哪一行生：火牌写「木生」，即接在木牌之后打出时触发
+    const ge = genBy(x.el);
+    const tag = ge ? `<i class="sg" style="--sg:${EL[ge].color}">${EL[ge].name}生</i>` : '<i>生</i>';
+    html += `<div class="sheng">${tag}${def.sheng.map(one).filter(Boolean).join('')}</div>`;
+  }
+  return html;
+}
+// 牌底缎带上的词条（保留、虚无、消耗）：不占描述区
+export function cardTail(card) {
+  const k = cardKw(card);
   const tail = [];
   if (k.retain) tail.push('保留');
   if (k.ethereal) tail.push('虚无');
   if (k.exhaust || card.m?.exhaustOnce) tail.push('消耗');
-  if (tail.length) html += `<div class="ktags">${tail.map((t) => `<span class="ktag">${t}</span>`).join('')}</div>`;
-  return html;
+  return tail;
 }
 
 // 卡池（可在奖励、商店中出现的牌）

@@ -18,7 +18,11 @@
   background: radial-gradient(ellipse 120% 60% at 50% 100%, var(--cl), transparent 70%), linear-gradient(170deg, #fbf5e6, #efe4c9 60%, #e6d8b8);
   box-shadow: inset 0 0 0 2px var(--cd), inset 0 0 0 5px #f6eedc, inset 0 0 0 6px rgba(28, 26, 23, .28), inset 0 -24px 30px -20px rgba(120, 90, 40, .25);
 }
-.card.r-U .cbg { box-shadow: inset 0 0 0 2px var(--cd), inset 0 0 0 4.5px #f6eedc, inset 0 0 0 6.5px #7f98ad, inset 0 0 0 7.5px #f6eedc, inset 0 -24px 30px -20px rgba(120, 90, 40, .25); }
+.card.r-U .cbg {
+  background: radial-gradient(ellipse 120% 60% at 50% 100%, rgba(120, 190, 210, .28), transparent 70%), linear-gradient(170deg, #f8f6ec, #e8e6d6 60%, #d9dccb);
+  box-shadow: inset 0 0 0 2px #1d5266, inset 0 0 0 4px #eef6f2, inset 0 0 0 6px #4f9ab4, inset 0 0 0 7.5px #eef6f2, inset 0 -24px 30px -20px rgba(40, 110, 130, .3);
+}
+.card.r-R { box-shadow: 0 4px 7px rgba(20, 16, 10, .3), 0 0 0 1px rgba(255, 214, 110, .7), 0 0 14px rgba(255, 196, 70, .5); }
 .card.r-R .cbg {
   background: radial-gradient(ellipse 120% 60% at 50% 100%, rgba(240, 205, 120, .35), transparent 70%), linear-gradient(170deg, #fdf6e2, #f3e3bd 60%, #e9d19c);
   box-shadow: inset 0 0 0 2px #6b4c0e, inset 0 0 0 4px #f0d27a, inset 0 0 0 5.5px #8f6a17, inset 0 0 0 7px #fbf1d6, inset 0 -24px 30px -20px rgba(160, 110, 20, .35);
@@ -29,7 +33,7 @@
 
 /* 画框 */
 .card .cart {
-  position: absolute; left: 10px; right: 10px; top: 10px; height: 92px; border-radius: 6px 6px 3px 3px;
+  position: absolute; left: 10px; right: 10px; top: 10px; height: 84px; border-radius: 6px 6px 3px 3px;
   background-size: cover; background-position: center; overflow: hidden;
   box-shadow: inset 0 0 0 1.5px rgba(28, 26, 23, .45), inset 0 0 18px rgba(255, 250, 235, .35);
 }
@@ -46,11 +50,24 @@
 
 /* 名牌 */
 .card .cname {
-  position: absolute; left: 4px; right: 4px; top: 94px; height: 30px; display: flex; align-items: center; justify-content: center;
+  position: absolute; left: 4px; right: 4px; top: 86px; height: 28px; display: flex; align-items: center; justify-content: center;
   background: linear-gradient(90deg, transparent 0, var(--cd) 13%, var(--cd) 87%, transparent 100%);
 }
 .card .cname span { font-family: var(--f-brush); font-size: 22px; line-height: 1; color: #f8efda; letter-spacing: 1px; white-space: nowrap; padding-bottom: 2px; text-shadow: 0 1px 2px rgba(0, 0, 0, .4); }
-.card.r-R .cname { background: linear-gradient(90deg, transparent 0, #5e430b 13%, #7d5a12 50%, #5e430b 87%, transparent 100%); }
+.card.r-R .cname { background: linear-gradient(90deg, transparent 0, #e8c060 13%, #e8c060 87%, transparent 100%) top / 100% 1.5px no-repeat, linear-gradient(90deg, transparent 0, #e8c060 13%, #e8c060 87%, transparent 100%) bottom / 100% 1.5px no-repeat, linear-gradient(90deg, transparent 0, #5e430b 13%, #7d5a12 50%, #5e430b 87%, transparent 100%); }
+.card.r-U .cname { background: linear-gradient(90deg, transparent 0, #8fd0e0 13%, #8fd0e0 87%, transparent 100%) top / 100% 1.5px no-repeat, linear-gradient(90deg, transparent 0, #8fd0e0 13%, #8fd0e0 87%, transparent 100%) bottom / 100% 1.5px no-repeat, linear-gradient(90deg, transparent 0, var(--cd) 13%, var(--cd) 87%, transparent 100%); }
+/* 品阶印：牌顶正中的一枚菱形小印 */
+.card .crar {
+  position: absolute; left: 50%; top: -10px; width: 26px; height: 26px; margin-left: -13px; z-index: 3;
+  display: flex; align-items: center; justify-content: center; padding-bottom: 1px;
+  font-family: var(--f-brush); font-size: 15px; line-height: 1; color: #f4fbff; text-shadow: 0 1px 1px rgba(0, 0, 0, .35);
+}
+.card .crar::before { content: ''; position: absolute; inset: 3px; transform: rotate(45deg); border-radius: 4px; z-index: -1; }
+.card.r-U .crar::before { background: linear-gradient(135deg, #a6e0ec, #3f8fa8 55%, #1d5266); box-shadow: 0 0 0 1.5px #f6eedc, 0 0 0 3px #1d5266, 0 2px 4px rgba(0, 0, 0, .35); }
+.card.r-R .crar { color: #4a2c00; text-shadow: 0 1px 0 rgba(255, 245, 200, .7); }
+.card.r-R .crar::before { background: linear-gradient(135deg, #fff3c0, #f0b838 50%, #a07418); box-shadow: 0 0 0 1.5px #fff6dc, 0 0 0 3px #6b4c0e, 0 0 12px rgba(255, 196, 70, .9); }
+/* 升级：名字后的「+」单独描绿发光 */
+.card .cname b.cup { font-weight: 400; color: #b8ff8c; margin-left: 1px; text-shadow: 0 0 6px rgba(140, 255, 110, .85), 0 1px 2px rgba(0, 0, 0, .4); }
 .card.r-R .cname span { color: #ffe9a8; }
 .card.up .cname span { color: #c8f5a8; }
 .card.r-R.up .cname span { color: #d8ffb0; }
@@ -88,13 +105,21 @@
 
 /* 描述 */
 .card .cdesc {
-  position: absolute; left: 9px; right: 9px; top: 125px; bottom: 9px;
+  position: absolute; left: 8px; right: 8px; top: 115px; bottom: 8px;
   display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center;
   font-size: 14.5px; line-height: 1.3; letter-spacing: -.2px; overflow: hidden;
 }
 .card .cdesc .cd { width: 100%; }
 .card .cdesc.dense { font-size: 13.5px; line-height: 1.26; }
 .card .cdesc.denser { font-size: 12.5px; line-height: 1.22; }
+.card .cdesc.densest { font-size: 11.5px; line-height: 1.17; letter-spacing: -.4px; }
+/* 字多时效果签也跟着收小 */
+.card .cdesc.denser .chip, .card .cdesc.densest .chip { height: 26px; }
+.card .cdesc.denser .chip b.n, .card .cdesc.densest .chip b.n { font-size: 22px; }
+.card .cdesc.denser .chip .ci, .card .cdesc.densest .chip .ci { width: 20px; height: 20px; }
+.card .cdesc.densest .cd { gap: 2px; }
+.card .cdesc.densest .sheng { padding: 1px 4px 2px; margin-top: 0; }
+.card .cdesc.densest .sheng .chip { height: 23px; }
 .card .cdesc b.n { font-weight: 700; color: #1a1712; font-size: 1.08em; }
 .card.t-cur .cdesc b.n { color: #fff; }
 .card .cdesc b.n.up { color: #23843a; }
@@ -106,7 +131,7 @@
   margin-top: 3px; padding: 2px 5px 3px; border-radius: 5px; background: rgba(181, 138, 44, .14); color: #5c400a;
   box-shadow: inset 0 0 0 1px rgba(181, 138, 44, .35); transition: background .2s, box-shadow .2s;
 }
-.card .cdesc .sheng i {
+.card .cdesc .sheng > i {
   font-style: normal; display: inline-flex; width: 17px; height: 17px; border-radius: 50%; margin-right: 3px; vertical-align: 1px;
   align-items: center; justify-content: center; font-family: var(--f-brush); font-size: 13px; line-height: 1;
   background: linear-gradient(#d2a641, #9b7417); color: #fff8e4;
@@ -196,12 +221,23 @@
 .card .cdesc .sheng .chip { height: 26px; }
 .card .cdesc .sheng .chip .ci { width: 20px; height: 20px; }
 .card .cdesc .sheng .chip b.n { font-size: 21px; }
+/* 写名字的效果签（状态、飞剑、炉温、成长） */
+.chip.lb { padding-left: 6px; }
+.chip .cl { font-style: normal; font-family: var(--f-brush); font-size: 16px; line-height: 1; margin-right: 2px; padding-bottom: 1px; }
+.card .cdesc .sheng .chip .cl { font-size: 14px; }
+.card .cdesc.denser .chip .cl, .card .cdesc.densest .chip .cl { font-size: 14px; }
+/* 「木生」签：底色为生它的那一行 */
+.card .cdesc .sheng > i.sg { width: auto; height: 19px; padding: 0 4px 1px; border-radius: 4px; background: var(--sg); font-size: 13px; letter-spacing: 0; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .25); }
 .card .ktags { display: flex; gap: 4px; justify-content: center; }
+/* 牌底缎带：保留 / 虚无 / 消耗 */
+.card .ctail { position: absolute; left: 50%; bottom: -8px; transform: translateX(-50%); display: flex; gap: 3px; z-index: 3; pointer-events: none; }
+.card .ctail span { font-family: var(--f-brush); font-size: 13px; line-height: 1; padding: 3px 7px 4px; border-radius: 4px; color: #f8efdc; background: #4a443b; box-shadow: 0 0 0 1.5px #f6eedc, 0 1px 3px rgba(0, 0, 0, .35); white-space: nowrap; }
+.card .ctail .ex { background: #7a2e1c; } .card .ctail .rt { background: #2e5d8e; } .card .ctail .et { background: #5b4a78; }
 .ktag { font-family: var(--f-brush); font-size: 13px; line-height: 1; padding: 3px 6px 4px; border-radius: 4px; color: #f6eedc; background: #5a544b; }
 .card.t-cur .chip { --k: #ffb09a; background: rgba(255, 255, 255, .08); }
 .kw-full { font-size: 19px; line-height: 1.55; color: #efe5cf; background: rgba(239, 229, 207, .1); border-radius: 6px; padding: 8px 12px; }
 .kw-full b.n { color: #ffe7a8; } .kw-full em.kw { font-style: normal; color: #ffb59a; } .kw-full em.cref { font-style: normal; color: #a8d8ff; }
-.kw-full .sheng { margin-top: 4px; color: #f3d98a; } .kw-full .sheng i { font-style: normal; font-family: var(--f-brush); margin-right: 4px; }
+.kw-full .sheng { margin-top: 4px; color: #f3d98a; } .kw-full .sheng > i { font-style: normal; font-family: var(--f-brush); margin-right: 4px; }
 .kw-full .kwl { color: #b8ad98; }
 .u-sts .st[class*=' s-'] b { width: 20px; height: 20px; --k: currentColor; }
 .u-sts .st.s-burn { color: #c2521a; } .u-sts .st.s-weak { color: #2f6ea3; } .u-sts .st.s-vuln, .u-sts .st.s-frail { color: #6b3f8f; }
