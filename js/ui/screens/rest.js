@@ -68,7 +68,7 @@ export function mount(root) {
       }),
     );
   } else opts.append(h('div.rest-done', { text: run.restDone }));
-  leave.style.visibility = done ? '' : 'hidden';
+  leave.style.display = done ? '' : 'none';
   const skip = h('button.btn.ghost', { text: '不休整，直接出发', onclick: () => go() });
   root.append(bg, fire, title, opts, h('div.rest-foot', done ? null : skip, leave), tb.el);
   root.classList.add(stage.portrait ? 'tp' : 'tl');
@@ -80,7 +80,7 @@ export function mount(root) {
     opts.innerHTML = '';
     opts.append(h('div.rest-done', { text }));
     skip.remove();
-    leave.style.visibility = '';
+    leave.style.display = '';
     opts.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 400 });
   }
   function go() {

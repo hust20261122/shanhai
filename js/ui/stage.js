@@ -1,6 +1,7 @@
-// 逻辑舞台：固定逻辑宽度（竖屏 720）或高度（横屏 780），整体缩放适配屏幕
+// 逻辑舞台：固定逻辑宽度（竖屏 720，手机竖屏 600）或高度（横屏 780），整体缩放适配屏幕
 export const stage = {
   el: null,
+  phone: false,
   W: 720,
   H: 1280,
   scale: 1,
@@ -35,9 +36,11 @@ function fit() {
   const vh = Math.max(320, r.height);
   const portrait = vw / vh < 0.95;
   let W, H;
+  // 手机竖屏：逻辑宽度收窄到 600（平板仍是 720），整体放大约两成，字、牌、节点都更大
+  const phone = portrait && vw < 500;
   if (portrait) {
-    W = 720;
-    H = Math.round(Math.min(1640, Math.max(1080, (720 * vh) / vw)));
+    W = phone ? 600 : 720;
+    H = Math.round(Math.min(1640, Math.max(1080, (W * vh) / vw)));
   } else {
     H = vh < 520 ? 700 : 780;
     W = Math.round(Math.min(1640, Math.max(1040, (H * vw) / vh)));
@@ -47,6 +50,7 @@ function fit() {
   stage.H = H;
   stage.scale = scale;
   stage.portrait = portrait;
+  stage.phone = phone;
   stage.ox = r.left + (vw - W * scale) / 2;
   stage.oy = r.top + (vh - H * scale) / 2;
   const el = stage.el;
@@ -57,6 +61,7 @@ function fit() {
   el.classList.toggle('landscape', !portrait);
   // 手机等小屏：整体缩放后小字难读，开启紧凑字号补偿
   el.classList.toggle('compact', scale < 0.75);
+  el.classList.toggle('phone', phone);
   document.documentElement.style.setProperty('--W', W + 'px');
   document.documentElement.style.setProperty('--H', H + 'px');
 }

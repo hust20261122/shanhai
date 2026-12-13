@@ -1,5 +1,5 @@
 // 由 tools/gen_sw.py 生成，请勿手改
-const VERSION = 'shanhai-5d57a5402c56';
+const VERSION = 'shanhai-ed0d75a6377f';
 const FILES = [
 "./",
 "index.html",

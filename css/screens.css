@@ -311,7 +311,7 @@
 /* ============ 换卷 ============ */
 .ai-veil { position: absolute; inset: 0; background: radial-gradient(ellipse at center, rgba(239, 229, 207, .1), rgba(239, 229, 207, .55)); }
 .ai-veil.dark { background: radial-gradient(ellipse at center, rgba(10, 12, 16, .1), rgba(10, 12, 16, .6)); }
-.ai-box { position: absolute; left: 50%; top: 46%; transform: translate(-50%, -50%); text-align: center; color: var(--ink); }
+.ai-box { position: absolute; left: 50%; top: 46%; transform: translate(-50%, -50%); width: min(92%, 760px); text-align: center; color: var(--ink); }
 .ai-box.dark { color: #e8e1d2; }
 .ai-vol { font-family: var(--f-brush); font-size: 34px; letter-spacing: 16px; opacity: 0; animation: fadeUp .9s .2s ease-out forwards; }
 .ai-name { font-family: var(--f-brush); font-size: 150px; line-height: 1.1; letter-spacing: 30px; padding-left: 30px; opacity: 0; animation: inkIn 1.3s .5s cubic-bezier(.2, .7, .3, 1) forwards; text-shadow: 0 0 30px rgba(245, 236, 216, .7); }

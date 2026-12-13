@@ -91,7 +91,7 @@ export function mount(root) {
       const pBase = fieldBot - 64;
       const figP = clamp(pBase - eBase - 100, 110, 168);
       return {
-        P, W, H, cs, sel: 1.62, playS: 1.32, handTop, handX0: 10, handX1: W - 10, top, fieldBot,
+        P, W, H, cs, sel: stage.phone ? 1.7 : 1.62, playS: 1.32, handTop, handX0: stage.phone ? 30 : 10, handX1: W - (stage.phone ? 16 : 10), top, fieldBot,
         eBase, pBase, px: 175, ex0: 16, ex1: W - 16, figMaxE: clamp(eBase - top - 62, 120, 230), figP,
         wheel: { x: W - 168, y: pBase - figP / 2 - 6, r: clamp(figP * 0.6, 70, 88) },
         energy: { x: 70, y: hud }, draw: { x: 164, y: hud + 6 }, discard: { x: W - 252, y: hud + 6 }, exhaust: { x: W - 330, y: hud + 6 }, end: { x: W - 108, y: hud },
