@@ -24,6 +24,7 @@ import { toRun, music } from '../nav.js';
 import { openMenu } from './menu.js';
 import { coach } from '../tutorial.js';
 import { BARKS, BOSS_LINES } from '../../data/barks.js';
+import { enemyName, variantNote } from '../../data/omens.js';
 
 const T = (x, y, r = 0, s = 1) => `translate(${x - 75}px, ${y - 106}px) rotate(${r}deg) scale(${s})`;
 const ANG = { wood: -90, fire: -18, earth: 54, metal: 126, water: 198 };
@@ -140,6 +141,7 @@ export function mount(root) {
     const base = L.P ? 168 : 148;
     let k = clamp(d.size || 1, 0.72, 1.75);
     if (d.tier === 'boss') k = Math.max(k, 1.45);
+    if (u.v?.af === 'ju') k *= 1.15; // 「巨」：画得大一号
     return Math.round(Math.min(L.figMaxE, base * k));
   }
   function makeUnit(u) {
@@ -160,7 +162,7 @@ export function mount(root) {
     if (drawn) el.classList.add('drawn');
     const elSeal = isP ? null : h('div.u-el', { text: EL[elk].name });
     const ke = isP ? null : h('div.u-ke', { text: '克' });
-    const name = h('div.u-name', { text: isP ? ch.name : d.name });
+    const name = h('div.u-name', { text: isP ? ch.name : enemyName(u) });
     if (drawn) fig.append(art, name);
     else fig.append(disc, ens, gl, name);
     if (elSeal) fig.append(elSeal, ke, h('div.u-kill', { text: '斩' }));
@@ -374,7 +376,8 @@ export function mount(root) {
     }
     const sts = Object.keys(e.st).filter((k) => STATUS[k]).map((k) => `<div>· ${statusInfo(k, e.st[k])}</div>`).join('');
     const k = overBy(e.el);
-    return `<div class="tip-title"><b>${d.name}</b><small><span class="el-txt el-${e.el}">${EL[e.el].name}</span>属 · ${TIER[d.tier || 'normal']}</small></div><div>${itTxt}</div>${sts}${k ? `<div class="tip-note">惧<span class="el-txt el-${k}">${EL[k].name}</span>：${EL[k].name}属攻击对其伤害+50%</div>` : ''}<div class="tip-lore">${d.lore || ''}</div>`;
+    const vn = variantNote(e.id, e.v);
+    return `<div class="tip-title"><b>${enemyName(e)}</b><small><span class="el-txt el-${e.el}">${EL[e.el].name}</span>属 · ${TIER[d.tier || 'normal']}</small></div><div>${itTxt}</div>${sts}${k ? `<div class="tip-note">惧<span class="el-txt el-${k}">${EL[k].name}</span>：${EL[k].name}属攻击对其伤害+50%</div>` : ''}${vn ? `<div class="tip-note">${vn}</div>` : ''}<div class="tip-lore">${d.lore || ''}</div>`;
   }
   function onEnemyTap(e, U) {
     if (!e.alive || !myInput() || (busy && !selUid)) {
@@ -474,6 +477,18 @@ export function mount(root) {
     el._card = card;
     el.addEventListener('pointerdown', (e) => onCardDown(e, card, el));
     el.addEventListener('click', (e) => e.stopPropagation());
+    // 电脑上右键看详情（等同于长按）
+    el.addEventListener('contextmenu', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      if (drag?.moved) return;
+      if (drag) {
+        clearTimeout(drag.long);
+        drag = null;
+      }
+      hideTip();
+      inspectCard(card, { c, target: hoverTarget });
+    });
     el.addEventListener('pointerenter', (e) => {
       if (e.pointerType !== 'mouse' || drag || busy) return;
       hoverUid = card.uid;
@@ -548,7 +563,7 @@ export function mount(root) {
   function updateCtip(list, sl) {
     const uid = drag?.moved ? null : selUid || hoverUid;
     const i = uid ? list.findIndex((c) => c.uid === uid) : -1;
-    if (i < 0 || !myInput()) return hideCtip();
+    if (i < 0 || !myInput() || !settings.cardTip) return hideCtip();
     const card = list[i];
     const kws = keywordsOf(card).filter((k) => k.name !== '克制' && k.name !== '相生');
     const html = `<div class="ct-d">${cardDesc(card, c, { target: hoverTarget })}</div>${kws.map((k) => `<div class="ct-k"><b>${k.name}</b>${k.desc}</div>`).join('')}`;
@@ -1251,7 +1266,7 @@ export function mount(root) {
         const e = s.enemies[0];
         const d = ENEMIES[e.id];
         sfx.gong();
-        await bigTitle(d.name, s.kind === 'boss' ? `首领 · ${ACTS[run.act].name}之主` : '大妖', s.kind === 'boss' ? d.lore : '');
+        await bigTitle(enemyName(e), s.kind === 'boss' ? `首领 · ${ACTS[run.act].name}之主` : e.v ? `大妖 · ${variantNote(e.id, e.v)}` : '大妖', s.kind === 'boss' ? d.lore : '');
         const line = BOSS_LINES[e.id]?.intro;
         if (line) {
           say(units.get(e.uid), line, { foe: true });
@@ -1782,7 +1797,7 @@ export function mount(root) {
       const U = units.get(e.uid);
       if (U) FX.glow(U.x, U.y, 'rgba(184,48,31,.5)', U.size * 1.6, 0.9);
       FX.shake(8, 400);
-      await bigTitle(text, ENEMIES[e.id].name, '');
+      await bigTitle(text, enemyName(e), '');
       if (U) {
         U.el.className = U.el.className.replace(/uel-\w+/, 'uel-' + e.el);
         sizeUnit(U);

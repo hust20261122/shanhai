@@ -8,6 +8,7 @@ import { RELICS } from '../data/relics.js';
 import { ENEMIES } from '../data/enemies.js';
 import { POTIONS } from '../data/potions.js';
 import { ascMods } from './asc.js';
+import { AFFIX } from '../data/omens.js';
 
 const noop = async () => {};
 // 无界面时的 fx：全部空操作；选择类操作随机选
@@ -30,7 +31,7 @@ const MAX_SWORDS = 10;
 const MAX_SEEDS = 4;
 
 // ---------- 创建战斗状态 ----------
-export function createCombatState(run, enemyIds, kind) {
+export function createCombatState(run, enemyIds, kind, vars = null) {
   const s = {
     kind, // normal | elite | boss
     turn: 0,
@@ -51,7 +52,7 @@ export function createCombatState(run, enemyIds, kind) {
     goldBonus: 0,
   };
   const rng = new RNG(s, 'rng');
-  for (const id of enemyIds) s.enemies.push(makeEnemy(s, run, id, rng));
+  enemyIds.forEach((id, i) => s.enemies.push(makeEnemy(s, run, id, rng, { v: vars?.[i] || null })));
   return s;
 }
 
@@ -64,8 +65,14 @@ export function makeEnemy(s, run, id, rng, o = {}) {
   const tier = def.tier || 'normal';
   hp = Math.round(hp * (tier === 'boss' ? am.bossHp : tier === 'elite' ? am.eliteHp : am.normalHp));
   if (o.hp) hp = o.hp;
-  const e = { uid: 'e' + s.uid++, id, hp, maxHp: hp, block: 0, st: {}, el: def.el, intent: null, hist: [], alive: true, m: {} };
+  const v = o.v;
+  if (v?.af && AFFIX[v.af]?.hp) hp = Math.round(hp * (tier === 'boss' ? 1 + (AFFIX[v.af].hp - 1) * 0.6 : AFFIX[v.af].hp));
+  const e = { uid: 'e' + s.uid++, id, hp, maxHp: hp, block: 0, st: {}, el: v?.el || def.el, intent: null, hist: [], alive: true, m: {} };
+  if (v) e.v = v;
   if (def.init) def.init(e, rng, run);
+  // 词缀带来的状态（按卷递增）
+  const st = v?.af && AFFIX[v.af]?.st;
+  if (st) for (const [k, arr] of Object.entries(st)) e.st[k] = (e.st[k] || 0) + arr[Math.min(arr.length, Math.max(1, run.act)) - 1];
   return e;
 }
 

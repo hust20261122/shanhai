@@ -14,6 +14,7 @@ import { deckView } from '../overlays.js';
 import { go, music } from '../nav.js';
 import { cnNum, fmtTime } from '../../core/util.js';
 import { ENDING } from '../../data/barks.js';
+import { enemyName } from '../../data/omens.js';
 
 export function recordRun(run, won, abandoned = false) {
   if (run.recorded) return run.recorded;
@@ -39,7 +40,7 @@ export function recordRun(run, won, abandoned = false) {
   let killer = null;
   if (!won && run.combat) {
     const e = run.combat.enemies.find((x) => x.alive) || run.combat.enemies[0];
-    if (e) killer = ENEMIES[e.id]?.name;
+    if (e) killer = ENEMIES[e.id] ? enemyName(e) : null;
   }
   meta.history.unshift({ char: run.char, asc: run.asc, won, act: run.act, floor: run.floor, score: sc, date: Date.now(), killer, abandoned, hit: run.stats.maxHit || 0, hitBy: run.stats.maxHitBy || '' });
   meta.history = meta.history.slice(0, 30);

@@ -9,7 +9,7 @@ import { CARDS } from '../../data/cards.js';
 import { ACTS } from '../../data/enemies.js';
 import { topbar } from '../topbar.js';
 import { cardEl, inspectCard } from '../cardview.js';
-import { deckView, toast, tip, relicHtml, potionHtml, confirmBox } from '../overlays.js';
+import { deckView, toast, relicHtml, potionHtml, confirmBox, modal } from '../overlays.js';
 import { sfx } from '../audio.js';
 import { landscape } from '../art.js';
 import { toRun, music } from '../nav.js';
@@ -49,6 +49,45 @@ export function mount(root) {
     say.textContent = t;
     say.animate([{ opacity: 0.2 }, { opacity: 1 }], { duration: 300 });
   }
+  // 买东西先过一道确认：把要买的东西摆出来，写明花多少、剩多少
+  let asking = false;
+  function confirmBuy(kind, it) {
+    return new Promise((res) => {
+      const body = h('div.buy-ok');
+      if (kind === 'cards') {
+        body.append(h('div.bo-card', cardEl({ id: it.id, up: it.up })));
+      } else {
+        const rel = kind === 'relics';
+        const d = rel ? RELICS[it.id] : POTIONS[it.id];
+        const icon = rel
+          ? h('i.relic.art' + (d.rar === 'B' ? '.boss' : ''), { style: { '--ri': `url(${relicArt(it.id)})` } })
+          : h('i.potion-ic.art', { style: { '--pc': d.color, '--pi': `url(${potionArt(it.id, d.color)})` } });
+        body.append(h('div.bo-item', icon, h('div.bo-txt', { html: rel ? relicHtml(it.id) : potionHtml(it.id) })));
+      }
+      body.append(h('div.bo-price', { html: `花费 <i class="coin-dot"></i><b>${it.price}</b> 金<span>购后余 ${run.gold - it.price} 金</span>` }));
+      modal({
+        title: '购入此物？',
+        body,
+        cls: 'buy',
+        buttons: [
+          { label: '再想想', onClick: () => res(false) },
+          { label: '购买', primary: true, onClick: () => res(true) },
+        ],
+        onClose: () => res(false),
+      });
+    });
+  }
+  async function tryBuy(kind, idx, el) {
+    const it = sh[kind][idx];
+    if (it.sold || asking) return;
+    if (run.gold < it.price) return buy(kind, idx, el); // 钱不够：直接提示，不弹确认
+    if (it.kind === 'potion' && !canGainPotion(run)) return buy(kind, idx, el);
+    sfx.click();
+    asking = true;
+    const ok = await confirmBuy(kind, it);
+    asking = false;
+    if (ok) buy(kind, idx, el);
+  }
   function buy(kind, idx, el) {
     const it = sh[kind][idx];
     if (it.sold) return;
@@ -71,8 +110,6 @@ export function mount(root) {
     persistRun();
     render();
   }
-  let armed = null,
-    armedAt = 0;
   function render() {
     cardsRow.innerHTML = '';
     sh.cards.forEach((it, i) => {
@@ -94,30 +131,21 @@ export function mount(root) {
         cell.addEventListener('pointerleave', () => clearTimeout(pt));
         cell.addEventListener('click', (e) => {
           e.stopPropagation();
-          if (!longF) buy('cards', i, cell);
+          if (!longF) tryBuy('cards', i, cell);
         });
       } else cell.append(h('div.sold-mark', { text: '已售' }));
       cardsRow.append(cell);
     });
     side.innerHTML = '';
-    armed = null;
     const sec = (t) => h('div.shop-sec', { text: t });
     const rel = h('div.shop-row');
     sh.relics.forEach((it, i) => {
       const d = RELICS[it.id];
       const b = h('button.shop-item' + (it.sold ? '.sold' : '') + (run.gold < it.price ? '.poor' : ''), { html: it.sold ? '<span class="sold-mark">已售</span>' : `<i class="relic art${d.rar === 'B' ? ' boss' : ''}" style="--ri:url(${relicArt(it.id)})"></i><b>${d.name}</b><span class="price"><i class="coin-dot"></i>${it.price}</span>` });
       if (!it.sold) {
-        b.addEventListener('click', async (e) => {
+        b.addEventListener('click', (e) => {
           e.stopPropagation();
-          const again = armed === b && Date.now() - armedAt < 8000;
-          if (!again) tip(b, relicHtml(it.id) + `<div class="tip-note">再点一次购买</div>`);
-          if (again) {
-            armed = null;
-            buy('relics', i, b);
-          } else {
-            armed = b;
-            armedAt = Date.now();
-          }
+          tryBuy('relics', i, b);
         });
       }
       rel.append(b);
@@ -129,15 +157,7 @@ export function mount(root) {
       if (!it.sold) {
         b.addEventListener('click', (e) => {
           e.stopPropagation();
-          const again = armed === b && Date.now() - armedAt < 8000;
-          if (!again) tip(b, potionHtml(it.id) + `<div class="tip-note">再点一次购买</div>`);
-          if (again) {
-            armed = null;
-            buy('potions', i, b);
-          } else {
-            armed = b;
-            armedAt = Date.now();
-          }
+          tryBuy('potions', i, b);
         });
       }
       pot.append(b);

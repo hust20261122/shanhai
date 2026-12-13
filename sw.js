@@ -1,5 +1,5 @@
 // 由 tools/gen_sw.py 生成，请勿手改
-const VERSION = 'shanhai-cf2b63b305e8';
+const VERSION = 'shanhai-5d57a5402c56';
 const FILES = [
 "./",
 "index.html",
@@ -20,6 +20,7 @@ const FILES = [
 "js/data/characters.js",
 "js/data/enemies.js",
 "js/data/events.js",
+"js/data/omens.js",
 "js/data/potions.js",
 "js/data/relics.js",
 "js/engine/asc.js",

@@ -60,6 +60,7 @@ export function settingsBody(o = {}) {
     toggle('lowPower', '省电模式', '（减少粒子与动效，更省电）'),
     toggle('haptics', '触感反馈', '（支持的设备）'),
     toggle('confirmEnd', '结束回合确认', '（还有可出的牌时）'),
+    toggle('cardTip', '手牌释义浮层', '（选中或悬停时自动展开；关掉后长按或右键查看）'),
     toggle('tutorial', '新手提示'),
   );
   if (o.extra) body.append(o.extra);

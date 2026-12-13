@@ -2,6 +2,7 @@
 // 全部是程序生成的笔触（无外部图片），按 id + 尺寸缓存为透明 PNG。
 import { EL } from '../core/elements.js';
 import { hashStr } from '../core/rng.js';
+import { ENEMIES } from '../data/enemies.js';
 
 let g, K, R; // 画布上下文、每单位像素数、随机数
 const G = 94; // 地平线（单位坐标 0–100，妖兽面朝左）
@@ -905,13 +906,22 @@ function drawBeast(id, el, over = {}) {
   const spec = { ...(BEASTS[id] || {}), ...over };
   const E0 = EL[el] || EL.none;
   const E = { washRgb: hexRgb(E0.color), glowRgb: hexRgb(E0.glow) };
-  const s = { ...spec, bodyRgb: hexRgb(spec.body || E0.color) };
+  let body = hexRgb(spec.body || E0.color);
+  // 五行异变：本有毛色的，往新属性的颜色调一半
+  if (over.shift && spec.body) {
+    const a = body.split(',').map(Number),
+      b = hexRgb(E0.color).split(',').map(Number);
+    body = a.map((v, i) => Math.round(v * 0.5 + b[i] * 0.5)).join(',');
+  }
+  const s = { ...spec, bodyRgb: body };
   if (s.fin) s.finRgb = hexRgb(s.fin);
   if (SPECIAL[id] && !over.plan) SPECIAL[id](s, E);
   else ({ quad, bird, serpent, fish, worm, ape })[spec.plan || 'quad'](s, E);
 }
 export function beastArt(id, el, px = 360) {
-  return paint(id + '_' + px, hashStr(id), px, () => drawBeast(id, el));
+  const nat = ENEMIES[id]?.el;
+  const shift = !!nat && !!el && el !== nat;
+  return paint(id + '_' + (el || nat) + '_' + px, hashStr(id), px, () => drawBeast(id, el, shift ? { shift } : {}));
 }
 
 // ---------- 给其他画面（卡牌插画）用的画笔 ----------

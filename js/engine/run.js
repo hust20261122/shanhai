@@ -9,6 +9,8 @@ import { EVENTS } from '../data/events.js';
 import { genMap } from './mapgen.js';
 import { ascMods } from './asc.js';
 import { createCombatState } from './combat.js';
+import { OMENS, AFFIX, AFFIX_GOLD } from '../data/omens.js';
+import { ELS } from '../core/elements.js';
 
 export const RUN_VERSION = 1;
 
@@ -78,6 +80,7 @@ export function startAct(run, act) {
   run.map = genMap(run, act);
   const rng = new RNG(run.rng, 'map');
   run.map.boss = rng.pick(ENCOUNTERS[act].boss);
+  run.map.bossVar = rollBossVariant(run, rng, run.map.boss[0]);
   run.pos = null;
   run.path = [];
   run.fights = 0;
@@ -88,6 +91,8 @@ export function startAct(run, act) {
 export function rmod(run, name, v) {
   const b = run.boons?.rmods?.[name];
   if (b) v += b;
+  const om = run.map?.omen && OMENS[run.map.omen]?.rmods?.[name];
+  if (om) v = om(v, run);
   for (const r of run.relics) {
     const f = RELICS[r.id]?.rmods?.[name];
     if (f) v = f(v, run, r);
@@ -254,7 +259,15 @@ export function enterNode(run, nodeId) {
   run.path.push(nodeId);
   run.floor++;
   run.stats.floors++;
-  const type = nodeId === 'boss' ? 'boss' : run.map.nodes[nodeId].type;
+  let type = nodeId === 'boss' ? 'boss' : run.map.nodes[nodeId].type;
+  if (type === 'mystery') {
+    // 迷雾：踏入才知是什么。多为奇遇，也可能是妖兽、坊市、秘藏
+    const rng = new RNG(run.rng, 'event');
+    const w = [['event', 52], ['fight', 24], ['shop', 12], ['treasure', 12]];
+    if (run.map.nodes[nodeId].r < 3) w[2][1] = 0;
+    type = rng.weighted(w);
+    run.map.nodes[nodeId].real = type;
+  }
   run.nodeType = type;
   if (type === 'fight') startCombat(run, 'normal');
   else if (type === 'elite') startCombat(run, 'elite');
@@ -295,10 +308,53 @@ export function pickEncounter(run, kind) {
   run.encHist.push(enc.join());
   return enc;
 }
+// 妖兽异变：五行换属（画面与克制随之而变）、或带一个词缀。奇遇里写定的战斗不变
+const EL_P = { normal: 0.2, elite: 0.3 };
+const FIXED_EL = new Set(['zhulong', 'hundun']); // 自己会换属性的，不做五行异变
+const canShift = (id) => !FIXED_EL.has(id) && ENEMIES[id].el !== 'none';
+const AF_P = { normal: [0, 0.04, 0.08, 0.12], elite: [0, 0.2, 0.3, 0.4] };
+function omenOf(run) {
+  return run.map?.omen ? OMENS[run.map.omen] : null;
+}
+function rollVariant(run, rng, id, kind) {
+  const def = ENEMIES[id];
+  const om = omenOf(run);
+  const boost = om?.variant || 1;
+  const v = {};
+  const others = ELS.filter((e) => e !== def.el);
+  if (canShift(id)) {
+    if (om?.bias && run.map.omenEl !== def.el && rng.chance(0.6)) v.el = run.map.omenEl;
+    else if (rng.chance(Math.min(0.9, EL_P[kind] * boost))) v.el = rng.pick(others);
+  }
+  if (rng.chance(Math.min(0.9, AF_P[kind][run.act] * boost))) v.af = rng.pick(Object.keys(AFFIX));
+  return v.el || v.af ? v : null;
+}
+// 首领：开卷时就定下（地图上看得见）。五行异变一半机会；卷二起才可能带词缀
+function rollBossVariant(run, rng, id) {
+  const def = ENEMIES[id];
+  const om = omenOf(run);
+  const v = {};
+  if (canShift(id)) {
+    if (om?.bias && run.map.omenEl !== def.el && rng.chance(0.6)) v.el = run.map.omenEl;
+    else if (rng.chance(0.5)) v.el = rng.pick(ELS.filter((e) => e !== def.el));
+  }
+  if (run.act >= 2 && rng.chance(0.15)) v.af = rng.pick(Object.keys(AFFIX));
+  return v.el || v.af ? v : null;
+}
 export function startCombat(run, kind, enemies) {
   const enc = enemies || pickEncounter(run, kind);
   if (kind === 'normal') run.fights++;
-  run.combat = createCombatState(run, enc, kind);
+  let vars = null;
+  if (!enemies) {
+    if (kind === 'boss') vars = [run.map.bossVar || null];
+    else {
+      const rng = new RNG(run.rng, 'combat');
+      vars = enc.map((id) => rollVariant(run, rng, id, kind));
+    }
+  }
+  run.combat = createCombatState(run, enc, kind, vars);
+  const nAf = (vars || []).filter((v) => v?.af).length;
+  if (nAf) run.combat.goldBonus += nAf * (AFFIX_GOLD[run.act] || 10) * (kind === 'boss' ? 3 : 1);
   run.screen = 'combat';
   return run.combat;
 }
@@ -339,6 +395,7 @@ export function genCombatReward(run, kind, goldBonus = 0) {
       run.potionChance -= 10;
     } else run.potionChance += 10;
   }
+  if (kind === 'elite' && omenOf(run)?.eliteGold) items[0].n += omenOf(run).eliteGold;
   if (kind === 'elite') {
     const id = randomRelic(run, rollRelicRarity(run));
     if (id) items.push({ type: 'relic', id });

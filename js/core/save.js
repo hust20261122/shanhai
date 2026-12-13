@@ -38,6 +38,7 @@ export const DEFAULT_SETTINGS = {
   tutorial: true,
   haptics: true,
   lowPower: false, // 省电模式：粒子减半、循环动效只播一遍、更快进入闲置
+  cardTip: false, // 选中 / 悬停手牌时自动浮出释义框（默认关：挡操作；长按或右键随时可看详情）
 };
 export function loadSettings() {
   return { ...DEFAULT_SETTINGS, ...(read(KEY.settings) || {}) };

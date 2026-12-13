@@ -176,3 +176,38 @@
 .card.r-R .cname { background: linear-gradient(90deg, transparent 0, #e8c060 12%, #fff0b8 50%, #e8c060 88%, transparent 100%) top / 100% 1.5px no-repeat, linear-gradient(90deg, transparent 0, #e8c060 12%, #fff0b8 50%, #e8c060 88%, transparent 100%) bottom / 100% 1.5px no-repeat; }
 .card.r-R .cname::before { background: linear-gradient(90deg, #1a120a, #3a2612 50%, #1a120a); }
 .card.r-U .cname { background: linear-gradient(90deg, transparent 0, #9fd8e4 12%, #e8fbff 50%, #9fd8e4 88%, transparent 100%) top / 100% 1.5px no-repeat, linear-gradient(90deg, transparent 0, #9fd8e4 12%, #e8fbff 50%, #9fd8e4 88%, transparent 100%) bottom / 100% 1.5px no-repeat; }
+
+/* ---------- 坊市：购买确认 ---------- */
+.modal-back.buy .modal { min-width: 360px; max-width: 540px; }
+.buy-ok { display: flex; flex-direction: column; align-items: center; gap: 14px; }
+.bo-card { position: relative; width: 210px; height: 297px; }
+.bo-card .card { transform: scale(1.4); transform-origin: 0 0; }
+.bo-item { display: flex; align-items: center; gap: 18px; text-align: left; max-width: 460px; }
+.bo-item > i { flex: none; width: 92px; height: 92px; border-radius: 50%; }
+.bo-item > i.potion-ic { border-radius: 0; }
+.bo-txt { font-size: 19px; line-height: 1.55; color: var(--ink-2); }
+.bo-txt .tip-title { display: flex; align-items: baseline; gap: 10px; margin-bottom: 4px; }
+.bo-txt .tip-title b { font-family: var(--f-brush); font-weight: 400; font-size: 32px; color: var(--ink); letter-spacing: 2px; }
+.bo-txt .tip-title small { font-size: 15px; color: var(--ink-3); }
+.bo-price { font-size: 20px; color: var(--ink-2); display: flex; align-items: baseline; gap: 4px; flex-wrap: wrap; justify-content: center; }
+.bo-price b { font-family: var(--f-brush); font-weight: 400; font-size: 30px; color: #8a5a0a; }
+.bo-price span { margin-left: 14px; font-size: 16px; color: var(--ink-3); }
+
+/* ---------- 每卷的形制与异象：卷首题签、迷雾节点 ---------- */
+.map-omen { display: flex; flex-direction: column; align-items: center; gap: 4px; margin: 12px auto 0; padding: 8px 40px 9px; width: max-content; max-width: 100%; font-size: 16px; color: var(--ink-2); background: radial-gradient(closest-side, rgba(250, 244, 230, .86), rgba(250, 244, 230, .6) 70%, rgba(250, 244, 230, 0)); }
+.mo-row { display: flex; align-items: baseline; gap: 2px; white-space: nowrap; }
+.map-head .map-omen b { display: inline; padding: 0; }
+.map-head .map-omen b, .ai-omen b { font-family: var(--f-brush); font-weight: 400; font-size: 22px; color: var(--ink); margin: 0 8px 0 6px; letter-spacing: 2px; }
+.map-omen i { font-style: normal; color: var(--ink-3); }
+.mo-k { display: inline-block; font-family: var(--f-brush); font-size: 15px; line-height: 1; padding: 4px 6px 5px; color: #fbeed6; background: #3a3a3a; border-radius: 2px; vertical-align: 3px; }
+.mo-k.red { background: #a82618; }
+.dark .map-omen { color: #c9c2b4; background: radial-gradient(closest-side, rgba(12, 14, 18, .75), rgba(12, 14, 18, .5) 70%, rgba(12, 14, 18, 0)); }
+.dark .map-omen b { color: #efe5cf; }
+.dark .map-omen i { color: #9aa7b4; }
+.ai-omen { text-shadow: 0 0 10px rgba(245, 236, 216, .95), 0 0 3px rgba(245, 236, 216, .9); margin: 26px auto 0; display: inline-flex; flex-direction: column; gap: 10px; text-align: left; font-size: 18px; color: var(--ink-2); opacity: 0; animation: fadeUp .9s 2.3s ease-out forwards; }
+.ai-box.dark .ai-omen { color: #c9c2b4; text-shadow: 0 0 10px rgba(0, 0, 0, .9); }
+.ai-box.dark .ai-omen b { color: #efe5cf; }
+.mnode.t-mystery { color: #6a7480; }
+.mnode.t-mystery.veiled::after { content: ''; position: absolute; inset: -4px; border-radius: 50%; background: radial-gradient(closest-side, rgba(220, 226, 230, .0) 55%, rgba(200, 208, 214, .55) 80%, transparent); pointer-events: none; }
+.mnode.t-mystery.revealed { color: rgba(28, 26, 23, .55); }
+.lg-g.t-mystery { color: #6a7480; }
