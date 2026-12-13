@@ -4,6 +4,7 @@ import { CARDS, cardDesc, cardFace, canUpgrade, SEEDS } from '../data/cards.js';
 import { EL } from '../core/elements.js';
 import { hashStr } from '../core/rng.js';
 import { cardArt } from './art.js';
+import { cardInk, cardArtCached } from './cardink.js';
 import { TYPE_SHORT, TYPE_NAME, RARITY_NAME, KEYWORDS } from '../engine/effects.js';
 import { CHARACTERS } from '../data/characters.js';
 import { STATUS } from '../engine/statuses.js';
@@ -27,7 +28,7 @@ export function cardEl(card, o = {}) {
   const ch = def.char ? CHARACTERS[def.char] : null;
   root.innerHTML = `
     <div class="cbg"></div>
-    <div class="cart" style="background-image:url(${cardArt(el, variant)})"><span class="glyph">${def.glyph}</span></div>
+    <div class="cart" style="background-image:url(${cardArt(el, variant)})"><img class="cill" alt="" draggable="false"></div>
     <div class="cname"><span>${def.name}${card.up ? '+' : ''}</span></div>
     ${cost !== '' ? `<div class="ccost${o.c && +cost < +baseCost ? ' cheap' : ''}${o.c && +cost > +baseCost ? ' dear' : ''}">${cost}</div>` : ''}
     <div class="ctype">${TYPE_SHORT[def.type]}</div>
@@ -37,7 +38,64 @@ export function cardEl(card, o = {}) {
   `;
   if (o.price != null) root.append(h('div.cprice', { html: `<i class="coin-dot"></i>${o.price}` }));
   densify(root.querySelector('.cdesc'));
+  const img = root.querySelector('.cill');
+  const url = cardArtCached(card.id, el);
+  if (url) {
+    img.src = url;
+    img.classList.add('on');
+  } else queueInk(img, card.id, def, el);
   return root;
+}
+
+// 空闲时把整副牌的插画先画进缓存（在地图上调用），进战斗抽牌时就不必现画
+export function warmCardArt(cards) {
+  const idle = globalThis.requestIdleCallback || ((f) => setTimeout(() => f({ timeRemaining: () => 8 }), 50));
+  const todo = [...new Map(cards.map((c) => [c.id + '_' + (c.el || CARDS[c.id].el), c])).values()].filter((c) => !cardArtCached(c.id, c.el || CARDS[c.id].el));
+  const step = (dl) => {
+    while (todo.length && dl.timeRemaining() > 4) {
+      const c = todo.shift();
+      cardInk(c.id, CARDS[c.id], c.el || CARDS[c.id].el);
+    }
+    if (todo.length) idle(step, { timeout: 2000 });
+  };
+  if (todo.length) idle(step, { timeout: 2000 });
+}
+
+// 插画是现画的：排队，每帧只画约 8ms，画好淡入；同一张牌之后都走缓存
+const inkQ = [];
+let inkOn = false;
+function queueInk(img, id, def, el) {
+  inkQ.push({ img, id, def, el, tries: 0 });
+  if (!inkOn) {
+    inkOn = true;
+    requestAnimationFrame(pumpInk);
+  }
+}
+function pumpInk() {
+  const t0 = performance.now();
+  // 先画看得见的（图录一屏之外的牌往后排）
+  if (inkQ.length > 6) {
+    const vh = innerHeight;
+    const vis = (j) => {
+      const r = j.img.getBoundingClientRect();
+      return r.bottom > 0 && r.top < vh && r.width > 0 ? 0 : 1;
+    };
+    for (const j of inkQ) j.v = vis(j);
+    inkQ.sort((a, b) => a.v - b.v);
+  }
+  while (inkQ.length && performance.now() - t0 < 8) {
+    const j = inkQ.shift();
+    // 还没挂到页面上：再等一轮；仍不在就作罢（飞走的幻影牌、已关闭的界面）
+    if (!j.img.isConnected) {
+      if (j.tries++ < 1) inkQ.push(j);
+      continue;
+    }
+    j.img.src = cardInk(j.id, j.def, j.el);
+    j.img.decode?.().catch(() => {});
+    j.img.classList.add('on');
+  }
+  if (inkQ.length) requestAnimationFrame(pumpInk);
+  else inkOn = false;
 }
 
 // 描述过长时缩小字号（只数文字部分，图标签不算）

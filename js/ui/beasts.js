@@ -53,14 +53,21 @@ function wAt(ws, t) {
   return ws[i] + (ws[i + 1] - ws[i]) * (f - i);
 }
 let OFF = 4000;
+// 投影法晕染：形画在画外 OFF 像素处，只让它的「影子」落回原位。
+// 影子的偏移按设备像素算，不受变换影响，所以要把 (-OFF, 0) 换算回当前（可能缩放/翻转/旋转的）坐标系
+function softShift(blur) {
+  const m = g.getTransform();
+  const det = m.a * m.d - m.b * m.c || 1;
+  g.shadowBlur = blur * K * Math.sqrt(Math.abs(det));
+  g.shadowOffsetX = OFF;
+  g.translate((-OFF * m.d) / det, (OFF * m.b) / det);
+}
 // blur>0：用「投影」画出边缘发虚的形（晕染）。shadowBlur 全平台可用，ctx.filter 在旧 Safari 上没有
 function fillPoly(L, Rt, style, blur) {
   if (blur) {
     g.save();
     g.shadowColor = style;
-    g.shadowBlur = blur * K;
-    g.shadowOffsetX = OFF;
-    g.translate(-OFF, 0);
+    softShift(blur);
     style = '#000';
   }
   g.fillStyle = style;
@@ -325,9 +332,7 @@ function wing(base, len, E, a, o = {}) {
   const poly = [base, ...arm.slice(1), ...tips.slice().reverse()];
   g.save();
   g.shadowColor = `rgba(${col},${0.55 * a})`;
-  g.shadowBlur = len * 0.08 * K;
-  g.shadowOffsetX = OFF;
-  g.translate(-OFF, 0);
+  softShift(len * 0.08);
   g.fillStyle = '#000';
   g.beginPath();
   poly.forEach((p, i) => (i ? g.lineTo(p[0] * K, p[1] * K) : g.moveTo(p[0] * K, p[1] * K)));
@@ -896,16 +901,73 @@ function paint(key, seed, px, draw) {
   if (cache.size > 40) cache.delete(cache.keys().next().value);
   return url;
 }
-export function beastArt(id, el, px = 360) {
-  const spec = BEASTS[id] || {};
+function drawBeast(id, el, over = {}) {
+  const spec = { ...(BEASTS[id] || {}), ...over };
   const E0 = EL[el] || EL.none;
-  return paint(id + '_' + px, hashStr(id), px, () => {
-    const E = { washRgb: hexRgb(E0.color), glowRgb: hexRgb(E0.glow) };
-    const s = { ...spec, bodyRgb: hexRgb(spec.body || E0.color) };
-    if (s.fin) s.finRgb = hexRgb(s.fin);
-    if (SPECIAL[id]) SPECIAL[id](s, E);
-    else ({ quad, bird, serpent, fish, worm, ape })[spec.plan || 'quad'](s, E);
-  });
+  const E = { washRgb: hexRgb(E0.color), glowRgb: hexRgb(E0.glow) };
+  const s = { ...spec, bodyRgb: hexRgb(spec.body || E0.color) };
+  if (s.fin) s.finRgb = hexRgb(s.fin);
+  if (SPECIAL[id] && !over.plan) SPECIAL[id](s, E);
+  else ({ quad, bird, serpent, fish, worm, ape })[spec.plan || 'quad'](s, E);
+}
+export function beastArt(id, el, px = 360) {
+  return paint(id + '_' + px, hashStr(id), px, () => drawBeast(id, el));
+}
+
+// ---------- 给其他画面（卡牌插画）用的画笔 ----------
+// 在 w×h 的画布上作画：单位坐标高 100、宽 100·w/h。draw(api) 里可直接用这些笔触
+export function inkCanvas(w, h, seed, draw) {
+  const c = document.createElement('canvas');
+  c.width = w;
+  c.height = h;
+  g = c.getContext('2d');
+  K = h / 100;
+  OFF = w * 4;
+  R = rng(seed);
+  const api = {
+    g,
+    K,
+    W: (100 * w) / h,
+    brush,
+    wash,
+    blob,
+    dot,
+    eye,
+    wing,
+    spline,
+    pol,
+    rr,
+    rnd: () => R(),
+    hexRgb,
+    INK,
+    PAPER,
+    // 在 (x, y) 处画一只小妖兽（脚底对准该点），s 缩放，flip 面朝右
+    beast(id, el, x, y, s = 1, flip = false, over) {
+      g.save();
+      g.translate(x * K, y * K);
+      g.scale(flip ? -s : s, s);
+      g.translate(-50 * K, -G * K);
+      drawBeast(id, el, over);
+      g.restore();
+    },
+    hero(char, x, y, s = 1) {
+      const H = HEROES[char] || HEROES.sword;
+      g.save();
+      g.translate(x * K, y * K);
+      g.scale(s, s);
+      g.translate(-50 * K, -G * K);
+      const E = { washRgb: hexRgb(H.robe), glowRgb: hexRgb(H.glow) };
+      hero(H, E);
+      PROPS[char]?.(H, E);
+      g.restore();
+    },
+  };
+  try {
+    draw(api);
+  } catch (e) {
+    console.error('ink scene', e);
+  }
+  return c;
 }
 
 // ---------- 主角：衣袂当风的修士（面朝右上方的妖兽，3/4 背影） ----------
@@ -930,9 +992,7 @@ function hero(H, E) {
   for (const [a, b] of [[0.75, 3], [0.35, 9]]) {
     g.save();
     g.shadowColor = `rgba(${robe},${a})`;
-    g.shadowBlur = b * K;
-    g.shadowOffsetX = OFF;
-    g.translate(-OFF, 0);
+    softShift(b);
     g.fillStyle = '#000';
     g.beginPath();
     poly.forEach((p, i) => (i ? g.lineTo(p[0] * K, p[1] * K) : g.moveTo(p[0] * K, p[1] * K)));

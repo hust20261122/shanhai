@@ -35,13 +35,14 @@
 }
 .card.t-atk .cart { clip-path: polygon(0 0, 100% 0, 100% 80%, 50% 100%, 0 80%); }
 .card.t-pow .cart { border-radius: 50% 50% 6px 6px / 46% 46% 6px 6px; }
-.card.t-cur .cart, .card.t-sts .cart { filter: grayscale(.8) brightness(.8); }
-.card .glyph {
-  position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; padding-bottom: 6px;
-  font-family: var(--f-art); font-size: 66px; line-height: 1; color: var(--cd); opacity: .9;
-  text-shadow: 0 0 10px rgba(255, 250, 235, .9), 0 0 2px rgba(255, 250, 235, .9);
+.card.t-cur .cart, .card.t-sts .cart { filter: saturate(.7) brightness(.9); }
+/* 水墨插画（cardink.js 现画，淡入盖住底纹） */
+.card .cill {
+  position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block;
+  opacity: 0; transition: opacity .35s ease-out; pointer-events: none; -webkit-user-drag: none;
 }
-.card.t-cur .glyph { color: #1a0f0f; text-shadow: 0 0 10px rgba(255, 90, 60, .7); }
+.card .cill.on { opacity: 1; }
+.card .cart::after { content: ''; position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 0 0 0 1.5px rgba(28, 26, 23, .45), inset 0 0 10px rgba(40, 28, 16, .25); pointer-events: none; }
 
 /* 名牌 */
 .card .cname {

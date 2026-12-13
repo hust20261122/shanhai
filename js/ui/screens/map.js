@@ -10,6 +10,7 @@ import { sfx } from '../audio.js';
 import { landscape, enso } from '../art.js';
 import { ICON } from '../icons.js';
 import { beastArt, hasBeast } from '../beasts.js';
+import { warmCardArt } from '../cardview.js';
 import { toRun, music } from '../nav.js';
 import { openMenu } from './menu.js';
 import * as FX from '../fx.js';
@@ -32,6 +33,7 @@ export function mount(root) {
   music(theme === 'guixu' ? 'night' : 'calm');
   const dark = theme === 'guixu';
   root.classList.add('map', dark ? 'dark' : 'light');
+  warmCardArt(run.deck);
   const tb = topbar({
     onDeck: () => deckView({ title: '牌组', cards: run.deck }),
     onMenu: () => openMenu(),

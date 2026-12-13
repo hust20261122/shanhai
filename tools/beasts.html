@@ -11,6 +11,27 @@ body { margin: 0; background: #e9dfc8; font-family: SHKai, serif; color: #1c1a17
 <script type="module">
 import { beastArt, hasBeast, heroArt } from '../js/ui/beasts.js';
 import { ENEMIES } from '../js/data/enemies.js';
+import { CARDS } from '../js/data/cards.js';
+import { cardInk } from '../js/ui/cardink.js';
+// ?cards：所有卡牌插画（?cards&ids=a,b 只看几张）
+if (new URLSearchParams(location.search).has('cards')) {
+  const only = new URLSearchParams(location.search).get('ids');
+  const g = document.getElementById('g');
+  g.style.gridTemplateColumns = 'repeat(auto-fill, minmax(' + (only ? 520 : 190) + 'px, 1fr))';
+  const t0 = performance.now();
+  let worst = ['', 0];
+  for (const id of only ? only.split(',') : Object.keys(CARDS)) {
+    const d = CARDS[id];
+    const t = performance.now();
+    const url = cardInk(id, d, d.el);
+    if (performance.now() - t > worst[1]) worst = [id, performance.now() - t];
+    const cell = document.createElement('div');
+    cell.className = 'cell';
+    cell.innerHTML = `<img src="${url}"><b>${d.name}</b><small>${id} · ${d.el} · ${d.type}</small>`;
+    g.append(cell);
+  }
+  document.title = `卡牌插画 ${Math.round(performance.now() - t0)}ms，最慢 ${worst[0]} ${worst[1].toFixed(1)}ms`;
+} else {
 const only = new URLSearchParams(location.search).get('ids');
 const ids = only ? only.split(',') : Object.keys(ENEMIES);
 const g = document.getElementById('g');
@@ -37,4 +58,5 @@ for (const c of ['sword', 'alchemy', 'spirit']) {
   g.prepend(cell);
 }
 document.title = `异兽图谱 ${Math.round(performance.now() - t0)}ms`;
+}
 </script></body></html>
