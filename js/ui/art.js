@@ -1,6 +1,7 @@
 // 程序化美术：宣纸纹理、水墨山水、卡面晕染、圆相笔触
 import { EL } from '../core/elements.js';
 import { hashStr } from '../core/rng.js';
+import { paintShanshui } from './shanshui.js';
 
 // 生成结果缓存（LRU）：山水大图约 300KB/张只留 6 张，其余小图留 160 张，避免长局内存无限增长
 const LIMIT = { ls: 6, other: 160 };
@@ -36,32 +37,6 @@ function canvas(w, h) {
   c.width = Math.max(1, Math.round(w));
   c.height = Math.max(1, Math.round(h));
   return c;
-}
-// 1D 分形噪声
-function noise1(seed) {
-  const r = rand(seed);
-  const pts = Array.from({ length: 512 }, () => r());
-  const v = (x) => {
-    const i = Math.floor(x),
-      f = x - i;
-    const a = pts[((i % 512) + 512) % 512],
-      b = pts[(((i + 1) % 512) + 512) % 512];
-    const t = f * f * (3 - 2 * f);
-    return a + (b - a) * t;
-  };
-  return (x, oct = 5) => {
-    let s = 0,
-      amp = 1,
-      fr = 1,
-      norm = 0;
-    for (let o = 0; o < oct; o++) {
-      s += v(x * fr) * amp;
-      norm += amp;
-      amp *= 0.5;
-      fr *= 2.03;
-    }
-    return s / norm;
-  };
 }
 function rgba(hex, a) {
   const n = parseInt(hex.slice(1), 16);
@@ -112,212 +87,15 @@ export function paperTexture(dark = false) {
   return url;
 }
 
-// ---------- 水墨山水 ----------
-const THEMES = {
-  title: { sky: ['#f3ead6', '#e9dcc0'], ink: '#23201c', sun: '#b8301f', sunY: 0.22, sunX: 0.72, layers: 5, mist: '#f1e7d1', base: 0.42, tint: null, pines: true, birds: true },
-  qingqiu: { sky: ['#eef0e2', '#e3e2c8'], ink: '#24382c', sun: '#c2452a', sunY: 0.16, sunX: 0.2, layers: 5, mist: '#eef0e2', base: 0.34, pines: true, birds: true },
-  kunlun: { sky: ['#e9ecee', '#d9dde0'], ink: '#26303a', sun: '#f5f2ea', sunRing: '#9fb0bd', sunY: 0.14, sunX: 0.78, layers: 6, mist: '#eef0f1', base: 0.3, snow: true, birds: false },
-  guixu: { sky: ['#1c2027', '#0d0f13'], ink: '#9aa7b4', sun: '#e8e2cc', sunY: 0.15, sunX: 0.5, layers: 4, mist: '#1a1d23', base: 0.36, dark: true, sea: true },
-  map: { sky: ['#efe5cf', '#e8dcc2'], ink: '#2c2822', layers: 3, mist: '#efe5cf', base: 0.55, faint: true },
-  night: { sky: ['#272a33', '#15171c'], ink: '#8b95a1', sun: '#f2ecd8', sunY: 0.18, sunX: 0.25, layers: 4, mist: '#1d2027', base: 0.4, dark: true },
-};
+// ---------- 水墨山水（画法见 shanshui.js） ----------
 export function landscape(theme, W, H, seed = 1) {
   const key = `ls_${theme}_${W}x${H}_${seed}`;
   if (cache.has(key)) return cache.get(key);
-  const T = THEMES[theme] || THEMES.title;
   const k = Math.min(1.5, window.devicePixelRatio || 1);
-  const c = canvas(W * k, H * k),
-    g = c.getContext('2d');
-  g.scale(k, k);
-  const r = rand(hashStr(theme) + seed * 131);
-  // 天空
-  const sky = g.createLinearGradient(0, 0, 0, H);
-  sky.addColorStop(0, T.sky[0]);
-  sky.addColorStop(1, T.sky[1]);
-  g.fillStyle = sky;
-  g.fillRect(0, 0, W, H);
-  // 星
-  if (T.dark) {
-    for (let i = 0; i < 90; i++) {
-      g.fillStyle = `rgba(240,235,220,${0.15 + r() * 0.5})`;
-      g.beginPath();
-      g.arc(r() * W, r() * H * 0.45, r() * 1.3 + 0.3, 0, 7);
-      g.fill();
-    }
-  }
-  // 日 / 月
-  if (T.sun) {
-    const sx = W * T.sunX,
-      sy = H * T.sunY,
-      sr = Math.min(W, H) * (T.dark ? 0.07 : 0.06);
-    const glow = g.createRadialGradient(sx, sy, sr * 0.6, sx, sy, sr * 4);
-    glow.addColorStop(0, rgba(T.dark ? '#f5eed8' : T.sun, T.dark ? 0.18 : 0.12));
-    glow.addColorStop(1, rgba(T.dark ? '#f5eed8' : T.sun, 0));
-    g.fillStyle = glow;
-    g.fillRect(0, 0, W, H);
-    g.fillStyle = T.sun;
-    g.globalAlpha = T.dark ? 0.9 : 0.85;
-    g.beginPath();
-    g.arc(sx, sy, sr, 0, 7);
-    g.fill();
-    g.globalAlpha = 1;
-    if (T.sunRing) {
-      g.strokeStyle = rgba(T.sunRing, 0.5);
-      g.lineWidth = 1.2;
-      g.beginPath();
-      g.arc(sx, sy, sr * 1.25, 0, 7);
-      g.stroke();
-    }
-  }
-  // 山
-  const n = T.layers;
-  for (let i = 0; i < n; i++) {
-    const t = i / (n - 1 || 1); // 0 远 → 1 近
-    const nz = noise1(hashStr(theme + i) + seed * 977);
-    const baseY = H * (T.base + t * (0.62 - T.base) * (T.faint ? 0.4 : 1) + (T.faint ? 0.25 : 0));
-    const amp = H * (T.faint ? 0.08 : 0.17 - t * 0.05) * (theme === 'kunlun' ? 1.35 : 1);
-    const freq = (0.0028 + t * 0.003) * (720 / Math.max(W, 600));
-    const off = r() * 300;
-    const alpha = T.faint ? 0.05 + t * 0.06 : T.dark ? 0.1 + t * 0.22 : 0.12 + t * 0.55;
-    const ys = [];
-    let minY = H;
-    for (let x = 0; x <= W + 4; x += 4) {
-      let v = nz(x * freq + off);
-      v = Math.pow(v, theme === 'kunlun' ? 1.6 : 1.25);
-      const y = baseY - v * amp * 1.9 + amp * 0.4;
-      ys.push(y);
-      if (y < minY) minY = y;
-    }
-    const grad = g.createLinearGradient(0, minY, 0, baseY + H * 0.22);
-    grad.addColorStop(0, rgba(T.ink, alpha));
-    grad.addColorStop(0.45, rgba(T.ink, alpha * 0.55));
-    grad.addColorStop(1, rgba(T.ink, 0));
-    g.fillStyle = grad;
-    g.beginPath();
-    g.moveTo(0, H);
-    ys.forEach((y, j) => g.lineTo(j * 4, y));
-    g.lineTo(W, H);
-    g.closePath();
-    g.fill();
-    // 山脊描边（干笔）
-    if (!T.faint) {
-      g.strokeStyle = rgba(T.ink, alpha * 0.9);
-      g.lineWidth = 0.8 + t * 1.6;
-      g.beginPath();
-      ys.forEach((y, j) => (j ? g.lineTo(j * 4, y + (r() - 0.5) * 0.8) : g.moveTo(0, y)));
-      g.stroke();
-    }
-    // 雪顶
-    if (T.snow && i < n - 1) {
-      g.fillStyle = 'rgba(250,250,248,0.75)';
-      ys.forEach((y, j) => {
-        if (y < baseY - amp * 0.7 && r() < 0.6) g.fillRect(j * 4, y, 4, 2 + r() * 5 * (1 - t));
-      });
-    }
-    // 皴擦与苔点
-    if (!T.faint && t > 0.3) {
-      for (let s = 0; s < 70 * t; s++) {
-        const j = Math.floor(r() * ys.length);
-        const x = j * 4,
-          y = ys[j] + r() * amp * 0.9;
-        g.strokeStyle = rgba(T.ink, alpha * (0.3 + r() * 0.5));
-        g.lineWidth = 0.6 + r() * 1.4;
-        g.beginPath();
-        g.moveTo(x, y);
-        g.lineTo(x + (r() - 0.3) * 10, y + 6 + r() * 14);
-        g.stroke();
-      }
-      for (let s = 0; s < 40 * t; s++) {
-        const j = Math.floor(r() * ys.length);
-        g.fillStyle = rgba(T.ink, alpha * (0.6 + r() * 0.4));
-        g.beginPath();
-        g.ellipse(j * 4, ys[j] - 1, 1 + r() * 2.2, 0.8 + r() * 1.4, r(), 0, 7);
-        g.fill();
-      }
-    }
-    // 松树
-    if (T.pines && i === n - 1) {
-      for (let p = 0; p < 4; p++) {
-        const j = Math.floor(r() * ys.length);
-        pine(g, j * 4, ys[j] + 2, 26 + r() * 30, rgba(T.ink, 0.75), r);
-      }
-    }
-    // 雾带
-    if (i < n - 1) {
-      const my = baseY + H * 0.02;
-      const mg = g.createLinearGradient(0, my - H * 0.05, 0, my + H * 0.07);
-      mg.addColorStop(0, rgba(T.mist, 0));
-      mg.addColorStop(0.5, rgba(T.mist, T.faint ? 0.3 : 0.62));
-      mg.addColorStop(1, rgba(T.mist, 0));
-      g.fillStyle = mg;
-      g.fillRect(0, my - H * 0.05, W, H * 0.12);
-    }
-  }
-  // 海
-  if (T.sea) {
-    const sy = H * 0.7;
-    const sg = g.createLinearGradient(0, sy, 0, H);
-    sg.addColorStop(0, 'rgba(20,24,30,0.2)');
-    sg.addColorStop(1, 'rgba(8,10,14,0.95)');
-    g.fillStyle = sg;
-    g.fillRect(0, sy, W, H - sy);
-    for (let i = 0; i < 160; i++) {
-      const y = sy + Math.pow(r(), 0.7) * (H - sy);
-      const x = r() * W,
-        len = 10 + r() * 50 * (y / H);
-      g.strokeStyle = `rgba(200,210,220,${0.04 + r() * 0.1})`;
-      g.lineWidth = 0.6 + r();
-      g.beginPath();
-      g.moveTo(x, y);
-      g.quadraticCurveTo(x + len / 2, y - 2, x + len, y);
-      g.stroke();
-    }
-    // 月影
-    g.fillStyle = 'rgba(240,232,210,0.12)';
-    for (let i = 0; i < 18; i++) g.fillRect(W * T.sunX - 30 + (r() - 0.5) * 30, sy + i * 12, 60 * (1 - i / 22), 2);
-  }
-  // 飞鸟
-  if (T.birds) {
-    for (let b = 0; b < 5; b++) {
-      const bx = W * (0.45 + r() * 0.35),
-        by = H * (0.12 + r() * 0.12),
-        bs = 3 + r() * 4;
-      g.strokeStyle = rgba(T.ink, 0.55);
-      g.lineWidth = 1.1;
-      g.beginPath();
-      g.moveTo(bx - bs, by - bs * 0.4);
-      g.quadraticCurveTo(bx - bs * 0.4, by - bs * 0.5, bx, by);
-      g.quadraticCurveTo(bx + bs * 0.4, by - bs * 0.5, bx + bs, by - bs * 0.4);
-      g.stroke();
-    }
-  }
-  // 暗角
-  const vg = g.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.35, W / 2, H / 2, Math.max(W, H) * 0.75);
-  vg.addColorStop(0, 'rgba(0,0,0,0)');
-  vg.addColorStop(1, T.dark ? 'rgba(0,0,0,0.55)' : 'rgba(90,70,40,0.22)');
-  g.fillStyle = vg;
-  g.fillRect(0, 0, W, H);
-  const url = c.toDataURL('image/jpeg', 0.86);
+  const url = paintShanshui(theme, W, H, seed, k).toDataURL('image/jpeg', 0.86);
   cache.set(key, url);
   return url;
 }
-function pine(g, x, y, h, col, r) {
-  g.strokeStyle = col;
-  g.fillStyle = col;
-  g.lineWidth = 1.6;
-  g.beginPath();
-  g.moveTo(x, y);
-  g.quadraticCurveTo(x + (r() - 0.5) * 8, y - h * 0.5, x + (r() - 0.5) * 6, y - h);
-  g.stroke();
-  for (let i = 0; i < 4; i++) {
-    const yy = y - h * (0.35 + i * 0.17),
-      w = h * (0.42 - i * 0.07);
-    g.beginPath();
-    g.ellipse(x + (r() - 0.5) * 6 + (i % 2 ? w * 0.3 : -w * 0.3), yy, w * 0.55, h * 0.06, (r() - 0.5) * 0.3, 0, 7);
-    g.fill();
-  }
-}
-
 // ---------- 卡面晕染 ----------
 export function cardArt(el, variant = 0) {
   const key = `ca_${el}_${variant}`;

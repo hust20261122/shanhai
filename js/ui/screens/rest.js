@@ -11,6 +11,13 @@ import { landscape } from '../art.js';
 import { toRun, music } from '../nav.js';
 import { openMenu } from './menu.js';
 import * as FX from '../fx.js';
+import { inkScene } from '../cardink.js';
+
+// 休憩选项的小景
+const REST_SCENES = {
+  坐: ['mist|tree x=84 y=100 s=.62 k=tall|sage x=46 y=98 s=.92 aura=0', 'wood'],
+  悟: ['sky|halo x=50 y=97', 'metal'],
+};
 
 export function mount(root) {
   const run = app.run;
@@ -28,7 +35,9 @@ export function mount(root) {
   const o = restOptions(run);
   const done = run.restDone;
   const opt = (glyph, name, desc, enabled, fn) => {
-    const b = h('button.rest-opt' + (enabled ? '' : '.off'), { html: `<span class="ro-g">${glyph}</span><b>${name}</b><small>${desc}</small>` });
+    const sc = REST_SCENES[glyph];
+    const ic = sc ? `<span class="ro-g art" style="background-image:url(${inkScene('ro_' + glyph, sc[0], sc[1], 150, 150)})"></span>` : `<span class="ro-g">${glyph}</span>`;
+    const b = h('button.rest-opt' + (enabled ? '' : '.off'), { html: `${ic}<b>${name}</b><small>${desc}</small>` });
     b.addEventListener('click', (e) => {
       e.stopPropagation();
       if (!enabled || busy) return sfx.error();

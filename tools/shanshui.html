@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="utf-8">
+<title>山水图谱</title>
+<style>
+  body { margin: 0; background: #222; color: #ddd; font: 14px sans-serif; display: flex; flex-wrap: wrap; gap: 10px; padding: 10px; }
+  figure { margin: 0; }
+  figcaption { padding: 2px 0 6px; }
+  canvas { display: block; }
+</style>
+</head>
+<body>
+<script type="module">
+  // 用法：?t=title,kunlun 只看几种；?p 竖屏尺寸；?s=2 换随机种子；?z=0.5 缩放
+  import { paintShanshui } from '../js/ui/shanshui.js';
+  const q = new URLSearchParams(location.search);
+  const themes = (q.get('t') || 'title,qingqiu,kunlun,guixu,map,night').split(',');
+  const P = q.has('p');
+  const [W, H] = P ? [720, 1200] : [1640, 780];
+  const z = +(q.get('z') || (P ? 0.32 : 0.48));
+  const seed = +(q.get('s') || 3);
+  let total = 0;
+  for (const t of themes) {
+    const t0 = performance.now();
+    const c = paintShanshui(t, W, H, seed, 1.5);
+    const ms = performance.now() - t0;
+    total += ms;
+    c.style.width = W * z + 'px';
+    c.style.height = H * z + 'px';
+    const f = document.createElement('figure');
+    f.innerHTML = `<figcaption>${t} · ${ms.toFixed(0)} ms</figcaption>`;
+    f.append(c);
+    document.body.append(f);
+  }
+  document.title = `山水图谱 ${total.toFixed(0)} ms`;
+</script>
+</body>
+</html>

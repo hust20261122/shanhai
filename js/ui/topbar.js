@@ -9,6 +9,7 @@ import { ACTS } from '../data/enemies.js';
 import { tip, relicHtml, potionHtml, modal } from './overlays.js';
 import { sfx } from './audio.js';
 import { cnNum } from '../core/util.js';
+import { relicArt, potionArt } from './relicink.js';
 
 export function topbar(o = {}) {
   const run = app.run;
@@ -41,7 +42,7 @@ export function topbar(o = {}) {
     pots.innerHTML = '';
     r.potions.forEach((pid, i) => {
       const d = pid ? POTIONS[pid] : null;
-      const slot = h('button.pot' + (d ? '' : '.empty'), { html: d ? `<span style="--pc:${d.color}">${d.glyph}</span>` : '', title: d ? d.name : '空' });
+      const slot = h('button.pot' + (d ? '' : '.empty'), { html: d ? `<span class="art" style="--pc:${d.color};--pi:url(${potionArt(pid, d.color)})"></span>` : '', title: d ? d.name : '空' });
       slot.addEventListener('click', (e) => {
         e.stopPropagation();
         if (!d) return;
@@ -54,7 +55,7 @@ export function topbar(o = {}) {
     for (const rel of r.relics) {
       const d = RELICS[rel.id];
       if (!d) continue;
-      const b = h('button.relic' + (rel.used ? '.used' : '') + (d.rar === 'B' ? '.boss' : ''), { text: d.glyph, dataset: { id: rel.id } });
+      const b = h('button.relic.art' + (rel.used ? '.used' : '') + (d.rar === 'B' ? '.boss' : ''), { dataset: { id: rel.id }, style: { '--ri': `url(${relicArt(rel.id)})` }, 'aria-label': d.name });
       b.addEventListener('click', (e) => {
         e.stopPropagation();
         sfx.click();

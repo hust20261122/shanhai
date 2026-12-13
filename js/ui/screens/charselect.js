@@ -14,6 +14,7 @@ import { enso, landscape, cardArt } from '../art.js';
 import { heroArt } from '../beasts.js';
 import { sfx } from '../audio.js';
 import { go, toRun } from '../nav.js';
+import { relicArt, potionArt } from '../relicink.js';
 
 export function mount(root) {
   let pick = app.lastChar && CHARACTERS[app.lastChar] ? app.lastChar : 'sword';
@@ -37,7 +38,7 @@ export function mount(root) {
         h('div.cs-els', { html: ch.els.map((e) => `<i class="el-txt el-${e}">${EL[e].name}</i>`).join('') + `<span>生命 ${ch.hp}</span><span>${ch.style}</span>` }),
         h('div.cs-blurb', { text: ch.blurb }),
         h('div.cs-mech', { html: ch.mech.replace(/^([^：]+)：/, '<b>$1</b>：') }),
-        h('div.cs-relic', { html: `<i class="relic-dot">${rel.glyph}</i><b>${rel.name}</b>　${rel.desc}` }),
+        h('div.cs-relic', { html: `<i class="relic-dot art" style="--ri:url(${relicArt(ch.relic)})"></i><b>${rel.name}</b>　${rel.desc}` }),
         h('div.cs-rec', { html: `<b>${realmName(growthOf(meta, id).lv)}</b><i><u style="transform:scaleX(${(growthOf(meta, id).xp / xpNeed(growthOf(meta, id).lv)).toFixed(3)})"></u></i>${rec.runs ? `${rec.wins || 0} 胜 / ${rec.runs} 局${rec.maxAsc ? ` · 天劫 ${ascOf(id)}` : ''}` : '尚未踏上此道'}` }),
       ),
     );

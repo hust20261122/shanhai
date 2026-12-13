@@ -15,6 +15,7 @@ import { openMenu } from './menu.js';
 import { ICON } from '../icons.js';
 import * as FX from '../fx.js';
 import { rectOf } from '../stage.js';
+import { relicArt, potionArt, scrollArt } from '../relicink.js';
 
 export function mount(root) {
   const run = app.run;
@@ -51,16 +52,16 @@ export function mount(root) {
       label = `${it.n} 金`;
     } else if (it.type === 'potion') {
       const d = POTIONS[it.id];
-      icon = `<i class="rw-ic pot" style="--pc:${d.color}">${d.glyph}</i>`;
+      icon = `<i class="rw-ic pot art" style="--pc:${d.color};--pi:url(${potionArt(it.id, d.color)})"></i>`;
       label = d.name;
       desc = d.desc + (canGainPotion(run) ? '' : '<em>（丹药栏已满）</em>');
     } else if (it.type === 'relic') {
       const d = RELICS[it.id];
-      icon = `<i class="rw-ic relic">${d.glyph}</i>`;
+      icon = `<i class="rw-ic relic art${d.rar === 'B' ? ' boss' : ''}" style="--ri:url(${relicArt(it.id)})"></i>`;
       label = d.name;
       desc = d.desc;
     } else if (it.type === 'card') {
-      icon = `<i class="rw-ic scroll">卷</i>`;
+      icon = `<i class="rw-ic scroll art" style="--pi:url(${scrollArt()})"></i>`;
       label = '一卷符箓';
       desc = it.skipped ? '已放弃（仍可回头选择）' : '从三张卡牌中选择一张加入牌组';
     } else if (it.type === 'bossRelic') {
@@ -124,7 +125,7 @@ export function mount(root) {
         const d = RELICS[id];
         body.append(
           h('button.br-item', {
-            html: `<i class="relic boss">${d.glyph}</i><b>${d.name}</b><small>${d.desc}</small>`,
+            html: `<i class="relic boss art" style="--ri:url(${relicArt(id)})"></i><b>${d.name}</b><small>${d.desc}</small>`,
             onclick: (e) => {
               e.stopPropagation();
               res(i);

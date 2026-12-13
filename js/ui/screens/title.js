@@ -71,7 +71,15 @@ export function mount(root) {
   });
   root.append(bg, h('div.tt-veil'), title, seal, sub, menu, foot);
   root.classList.add(stage.portrait ? 'tp' : 'tl');
-  if (stage.portrait && stage.H < 1320) root.classList.add('short'); // 矮竖屏：菜单会盖住副标题
+  if (stage.portrait && stage.H < 1320) {
+    // 矮竖屏：菜单会盖住副标题；竖排大字也要按高度收一收，不压到菜单
+    root.classList.add('short');
+    const top = Math.max(36, Math.round(stage.H * 0.045));
+    const fs = Math.max(84, Math.min(130, Math.floor((stage.H - 500 - top) / 4.2)));
+    root.style.setProperty('--tt-top', top + 'px');
+    root.style.setProperty('--tt-fs', fs + 'px');
+    root.style.setProperty('--tt-k', (fs / 130).toFixed(3));
+  }
   menu.animate([{ opacity: 0, transform: 'translateY(16px)' }, { opacity: 1, transform: 'none' }], { duration: 700, delay: 1100, fill: 'backwards', easing: 'ease-out' });
   setTimeout(() => sfx.gong(), 300);
   return {};

@@ -91,7 +91,13 @@ export function mount(root) {
     const p = document.createElementNS(NS, 'path');
     const mx = (x1 + x2) / 2 + ((seed % 7) - 3) * 3,
       my = (y1 + y2) / 2;
-    p.setAttribute('d', `M${x1.toFixed(1)} ${y1.toFixed(1)} Q${mx.toFixed(1)} ${my.toFixed(1)} ${x2.toFixed(1)} ${y2.toFixed(1)}`);
+    const d = `M${x1.toFixed(1)} ${y1.toFixed(1)} Q${mx.toFixed(1)} ${my.toFixed(1)} ${x2.toFixed(1)} ${y2.toFixed(1)}`;
+    // 路底一道淡墨晕，上面是点出来的小路（走过的是一笔朱砂）
+    const w = document.createElementNS(NS, 'path');
+    w.setAttribute('d', d);
+    w.setAttribute('class', taken ? 'wash taken' : 'wash');
+    svg.append(w);
+    p.setAttribute('d', d);
     p.setAttribute('class', taken ? 'taken' : 'road');
     svg.append(p);
   };
@@ -116,7 +122,7 @@ export function mount(root) {
     if (n.id === curId) cls.push('current');
     if (isReach) cls.push('reach');
     if (!isReach && !onPath(n.id) && (run.pos ? n.r <= (map.nodes[run.pos]?.r ?? -1) : false)) cls.push('past');
-    const b = h('button.' + cls.join('.'), { html: ICON[NODE_IC[n.type]], style: { left: X(n) + 'px', top: Y(n) + 'px' } });
+    const b = h('button.' + cls.join('.'), { html: ICON[NODE_IC[n.type]], style: { left: X(n) + 'px', top: Y(n) + 'px', '--enso': `var(--enso-${(n.r * 7 + Math.round(n.x * 10)) % 3 + 1})` } });
     b.addEventListener('click', (e) => {
       e.stopPropagation();
       if (isReach) choose(n.id, b);

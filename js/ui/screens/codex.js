@@ -13,6 +13,7 @@ import { sfx } from '../audio.js';
 import { landscape, enso } from '../art.js';
 import { beastArt, hasBeast } from '../beasts.js';
 import { go } from '../nav.js';
+import { relicArt, potionArt } from '../relicink.js';
 
 const RAR = { S: '起始', C: '凡品', U: '灵品', R: '仙品', B: '至宝', P: '坊市', E: '奇遇' };
 const TIER = { normal: '妖兽', elite: '大妖', boss: '首领' };
@@ -96,7 +97,7 @@ export function mount(root) {
         const d = RELICS[id];
         const seen = meta.seen.relics[id];
         wrap.append(
-          h('div.cx-row' + (seen ? '' : '.unseen'), { html: `<i class="relic${d.rar === 'B' ? ' boss' : ''}">${seen ? d.glyph : '？'}</i><div><b>${seen ? d.name : '？？？'}</b><small>${RAR[d.rar]}${d.char ? ` · ${CHARACTERS[d.char].title}` : ''}</small><p>${seen ? d.desc : '尚未得见'}</p></div>` }),
+          h('div.cx-row' + (seen ? '' : '.unseen'), { html: `<i class="relic${d.rar === 'B' ? ' boss' : ''}${seen ? ' art' : ''}"${seen ? ` style="--ri:url(${relicArt(id)})"` : ''}>${seen ? '' : '？'}</i><div><b>${seen ? d.name : '？？？'}</b><small>${RAR[d.rar]}${d.char ? ` · ${CHARACTERS[d.char].title}` : ''}</small><p>${seen ? d.desc : '尚未得见'}</p></div>` }),
         );
       }
       body.append(wrap);
@@ -133,7 +134,7 @@ export function mount(root) {
       for (const id of collectable.potions) {
         const d = POTIONS[id];
         const seen = meta.seen.potions[id];
-        wrap.append(h('div.cx-row' + (seen ? '' : '.unseen'), { html: `<i class="potion-ic" style="--pc:${seen ? d.color : '#777'}">${seen ? d.glyph : '？'}</i><div><b>${seen ? d.name : '？？？'}</b><small>${{ C: '凡品', U: '灵品', R: '仙品' }[d.rar]}</small><p>${seen ? d.desc : '尚未得见'}</p></div>` }));
+        wrap.append(h('div.cx-row' + (seen ? '' : '.unseen'), { html: `<i class="potion-ic${seen ? ' art' : ''}" style="--pc:${seen ? d.color : '#777'}${seen ? `;--pi:url(${potionArt(id, d.color)})` : ''}">${seen ? '' : '？'}</i><div><b>${seen ? d.name : '？？？'}</b><small>${{ C: '凡品', U: '灵品', R: '仙品' }[d.rar]}</small><p>${seen ? d.desc : '尚未得见'}</p></div>` }));
       }
       body.append(wrap);
     }

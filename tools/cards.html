@@ -3,6 +3,7 @@
 <link rel="stylesheet" href="../css/fonts.css">
 <link rel="stylesheet" href="../css/base.css">
 <link rel="stylesheet" href="../css/card.css">
+<link rel="stylesheet" href="../css/skin.css">
 <style>
 html, body { overflow: auto !important; height: auto !important; position: static !important; }
 body { margin: 0; background: #e9dfc8; }
@@ -16,6 +17,8 @@ body { margin: 0; background: #e9dfc8; }
 // ?ids=a,b 只看几张；?up 只看升级版；?bad 只看放不下的
 import { CARDS } from '../js/data/cards.js';
 import { cardEl } from '../js/ui/cardview.js';
+import { applySkin } from '../js/ui/skin.js';
+applySkin(document.documentElement.style);
 await document.fonts.ready;
 const q = new URLSearchParams(location.search);
 const ids = q.get('ids') ? q.get('ids').split(',') : Object.keys(CARDS);

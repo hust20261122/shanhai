@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="utf-8">
+<title>法宝图谱</title>
+<link rel="stylesheet" href="../css/fonts.css">
+<style>
+  body { margin: 0; background: #efe5cf; color: #333; font: 13px 'SHKai', serif; display: flex; flex-wrap: wrap; gap: 6px; padding: 10px; }
+  .it { width: 92px; text-align: center; }
+  .it img { width: 84px; height: 84px; display: block; margin: 0 auto; border-radius: 50%; background: radial-gradient(circle at 40% 35%, #fbf6e8, #e6d7b4 75%); box-shadow: inset 0 0 0 2px #a07a30; }
+</style>
+</head>
+<body>
+<script type="module">
+  // 用法：?ids=hulu,bagua 只看几件
+  import { RELICS } from '../js/data/relics.js';
+  import { POTIONS } from '../js/data/potions.js';
+  import { relicArt, potionArt } from '../js/ui/relicink.js';
+  const q = new URLSearchParams(location.search);
+  const only = q.get('ids')?.split(',');
+  const t0 = performance.now();
+  for (const [id, d] of Object.entries(RELICS)) {
+    if (only && !only.includes(id)) continue;
+    const el = document.createElement('div');
+    el.className = 'it';
+    el.innerHTML = `<img src="${relicArt(id, 128) || ''}"><div>${d.name}</div>`;
+    document.body.append(el);
+  }
+  for (const [id, d] of Object.entries(POTIONS)) {
+    if (only && !only.includes(id)) continue;
+    const el = document.createElement('div');
+    el.className = 'it';
+    el.innerHTML = `<img src="${potionArt(id, d.color, 112)}"><div>${d.name}</div>`;
+    document.body.append(el);
+  }
+  document.title = `法宝图谱 ${(performance.now() - t0).toFixed(0)} ms`;
+</script>
+</body>
+</html>

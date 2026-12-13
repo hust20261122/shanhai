@@ -15,6 +15,7 @@ import { landscape } from '../art.js';
 import { toRun, music } from '../nav.js';
 import { openMenu } from './menu.js';
 import * as FX from '../fx.js';
+import { relicArt, potionArt } from '../relicink.js';
 
 const LINES = ['客官，随便看看。', '这些可都是好东西。', '童叟无欺，概不赊账。', '机缘难得，错过可就没了。', '山里的妖怪越来越凶了，多备些丹药吧。'];
 
@@ -104,7 +105,7 @@ export function mount(root) {
     const rel = h('div.shop-row');
     sh.relics.forEach((it, i) => {
       const d = RELICS[it.id];
-      const b = h('button.shop-item' + (it.sold ? '.sold' : '') + (run.gold < it.price ? '.poor' : ''), { html: it.sold ? '<span class="sold-mark">已售</span>' : `<i class="relic${d.rar === 'B' ? ' boss' : ''}">${d.glyph}</i><b>${d.name}</b><span class="price"><i class="coin-dot"></i>${it.price}</span>` });
+      const b = h('button.shop-item' + (it.sold ? '.sold' : '') + (run.gold < it.price ? '.poor' : ''), { html: it.sold ? '<span class="sold-mark">已售</span>' : `<i class="relic art${d.rar === 'B' ? ' boss' : ''}" style="--ri:url(${relicArt(it.id)})"></i><b>${d.name}</b><span class="price"><i class="coin-dot"></i>${it.price}</span>` });
       if (!it.sold) {
         b.addEventListener('click', async (e) => {
           e.stopPropagation();
@@ -124,7 +125,7 @@ export function mount(root) {
     const pot = h('div.shop-row');
     sh.potions.forEach((it, i) => {
       const d = POTIONS[it.id];
-      const b = h('button.shop-item' + (it.sold ? '.sold' : '') + (run.gold < it.price ? '.poor' : ''), { html: it.sold ? '<span class="sold-mark">已售</span>' : `<i class="potion-ic" style="--pc:${d.color}">${d.glyph}</i><b>${d.name}</b><span class="price"><i class="coin-dot"></i>${it.price}</span>` });
+      const b = h('button.shop-item' + (it.sold ? '.sold' : '') + (run.gold < it.price ? '.poor' : ''), { html: it.sold ? '<span class="sold-mark">已售</span>' : `<i class="potion-ic art" style="--pc:${d.color};--pi:url(${potionArt(it.id, d.color)})"></i><b>${d.name}</b><span class="price"><i class="coin-dot"></i>${it.price}</span>` });
       if (!it.sold) {
         b.addEventListener('click', (e) => {
           e.stopPropagation();

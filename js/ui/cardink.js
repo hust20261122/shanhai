@@ -1472,3 +1472,40 @@ export function cardInk(id, def, el) {
   if (cache.size > 90) cache.delete(cache.keys().next().value);
   return url;
 }
+
+// 借用意象给别的小图（法宝图标，relicink.js）：在 api 的画布上按单位坐标画一个意象
+export function useMotif(api, el, name, p = {}) {
+  A = api;
+  g = api.g;
+  K = api.K;
+  W = api.W;
+  const e = EL[el] || EL.none;
+  E = { k: el in EL ? el : 'none', c: rgb(e.color), d: rgb(e.deep), l: rgb(e.light), gl: rgb(e.glow) };
+  M[name]?.(p);
+}
+
+// 任意一幅小景（奇遇的插图等）：scene 用和卡牌一样的小语法，w×h 像素
+const sceneCache = new Map();
+export function inkScene(key, scene, el, w, h) {
+  if (sceneCache.has(key)) return sceneCache.get(key);
+  const spec = parse(scene);
+  const c = inkCanvas(w, h, hashStr('scene' + key), (api) => {
+    A = api;
+    g = api.g;
+    K = api.K;
+    W = api.W;
+    const e = EL[el] || EL.none;
+    E = { k: el in EL ? el : 'none', c: rgb(e.color), d: rgb(e.deep), l: rgb(e.light), gl: rgb(e.glow) };
+    const [bg, ...ms] = spec;
+    (BG[bg[0]] || BG.mist)();
+    for (const [name, p] of ms) M[name]?.(p);
+    for (let i = 0; i < 600; i++) {
+      g.fillStyle = i % 3 ? 'rgba(255,250,235,.1)' : 'rgba(40,30,20,.06)';
+      g.fillRect(A.rnd() * w, A.rnd() * h, 1 + A.rnd(), 1 + A.rnd());
+    }
+  });
+  const url = c.toDataURL('image/jpeg', 0.88);
+  sceneCache.set(key, url);
+  if (sceneCache.size > 20) sceneCache.delete(sceneCache.keys().next().value);
+  return url;
+}

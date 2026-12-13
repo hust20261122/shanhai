@@ -1,4 +1,5 @@
 // 入口：舞台、纸纹、字体、音频解锁、路由、离线缓存
+import { applySkin } from './ui/skin.js';
 import { initStage } from './ui/stage.js';
 import { initFx } from './ui/fx.js';
 import { paperTexture } from './ui/art.js';
@@ -30,6 +31,7 @@ async function boot() {
   const root = document.documentElement.style;
   root.setProperty('--tex', `url(${paperTexture(false)})`);
   root.setProperty('--tex-dark', `url(${paperTexture(true)})`);
+  applySkin(root);
   initFx();
   initIdle(stage.el, { sleep: audioSleep, wake: audioWake, quietMs: audioQuietMs });
   // 旧版本存档无法兼容时丢弃

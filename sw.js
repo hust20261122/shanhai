@@ -1,5 +1,5 @@
 // 由 tools/gen_sw.py 生成，请勿手改
-const VERSION = 'shanhai-ac1be0b4bd38';
+const VERSION = 'shanhai-cf2b63b305e8';
 const FILES = [
 "./",
 "index.html",
@@ -10,6 +10,7 @@ const FILES = [
 "css/compact.css",
 "css/fonts.css",
 "css/screens.css",
+"css/skin.css",
 "js/core/elements.js",
 "js/core/rng.js",
 "js/core/save.js",
@@ -40,6 +41,7 @@ const FILES = [
 "js/ui/idle.js",
 "js/ui/nav.js",
 "js/ui/overlays.js",
+"js/ui/relicink.js",
 "js/ui/screens/charselect.js",
 "js/ui/screens/codex.js",
 "js/ui/screens/combat.js",
@@ -53,6 +55,8 @@ const FILES = [
 "js/ui/screens/rules.js",
 "js/ui/screens/shop.js",
 "js/ui/screens/title.js",
+"js/ui/shanshui.js",
+"js/ui/skin.js",
 "js/ui/stage.js",
 "js/ui/state.js",
 "js/ui/topbar.js",
