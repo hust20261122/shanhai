@@ -105,7 +105,7 @@ export function mount(root) {
     return {
       // 手牌几乎占满底部：灵力、抽牌堆贴左边，结束回合（方印）、弃牌、消耗贴右边
       P, W, H, cs, sel: small ? 1.52 : 1.32, playS: small ? 1.3 : 1.15, handTop, handX0: 122, handX1: W - 134, top, fieldBot,
-      eBase: base, pBase: base, px: Math.max(292, W * 0.22), ex0: W * 0.44, ex1: W - 46,
+      eBase: base, pBase: base, px: Math.max(338, W * 0.24), ex0: W * 0.44, ex1: W - 46,
       figMaxE: clamp(base - top - 56, 120, 240), figP: clamp(base - top - 64, 110, 168),
       wheel: { x: 110, y: H - 356, r: 78 },
       energy: { x: 62, y: H - 198 }, draw: { x: 54, y: H - 58 }, discard: { x: W - 54, y: H - 58 }, exhaust: { x: W - 54, y: H - 124 }, end: { x: W - 70, y: H - 206 },

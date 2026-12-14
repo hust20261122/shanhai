@@ -148,19 +148,21 @@ export class Combat {
     return v;
   }
   // 异步事件：单位身上的状态 → 玩家法宝 → 敌人自身定义
+  // 战斗一结束就停下后面的钩子；但收尾（finish）时 s.over 早已为真，那时要让「战斗胜利后」类钩子全部跑完
   async trigger(ev, u, ...args) {
+    const halt = () => this.s.over && !this.s.finishing;
     if (u) {
       for (const k of Object.keys(u.st)) {
         const h = STATUS[k]?.hooks?.[ev];
         if (h && u.st[k]) await h(this, u, u.st[k], ...args);
-        if (this.s.over) return;
+        if (halt()) return;
       }
     }
     if (!u || u.isP) {
       for (const r of this.run.relics) {
         const h = RELICS[r.id]?.hooks?.[ev];
         if (h) await h(this, r, ...args);
-        if (this.s.over) return;
+        if (halt()) return;
       }
     } else {
       const h = ENEMIES[u.id]?.hooks?.[ev];
@@ -198,9 +200,12 @@ export class Combat {
     s.turn++;
     s.phase = 'turnStart';
     s.tc = { played: 0, atk: 0, skl: 0, pow: 0, drawn: 0, sheng: 0, els: {}, firstAtkDone: false };
-    // 护体清零
+    // 护体清零。在你的回合之外得到的护体（战斗开始时的平安符、昊天塔，妖兽回合里触发的玲珑塔）
+    // 还没挡过一轮攻击，这一次不清，留到下回合开始
+    const carry = p.blockCarry || 0;
+    p.blockCarry = 0;
     if (!this.hasPower('p_budong')) {
-      const keep = this.mod('blockKeep', 0, p.block);
+      const keep = Math.max(this.mod('blockKeep', 0, p.block), carry);
       p.block = Math.min(p.block, keep);
     }
     this.fx.sync();
@@ -249,14 +254,14 @@ export class Combat {
       else if (k.retain) keep.push(card);
       else toDiscard.push(card);
     }
-    for (const c of [...toDiscard, ...toExhaust]) c.costT = undefined;
+    for (const c of [...toDiscard, ...toExhaust, ...keep]) c.costT = undefined; // 「本回合费用为0」不跟着保留的牌进下回合
     s.hand = keep;
     s.discard.push(...toDiscard);
     s.exhaust.push(...toExhaust);
     s.cc.exhausted += toExhaust.length;
     await this.fx.discardHand(toDiscard, toExhaust);
     for (const c of toExhaust) await this.trigger('exhaust', p, c);
-    this.tickDurations(p);
+    this.tickTurnEnd(p);
     if (s.over) return;
     await this.enemyTurn();
   }
@@ -266,10 +271,10 @@ export class Combat {
     s.phase = 'enemy';
     this.fx.sync();
     await this.fx.banner('enemy', s.turn);
+    for (const e of s.enemies) if (e.alive && !e.fresh && !e.st.keepBlock) e.block = 0;
+    this.fx.sync();
     for (const e of [...s.enemies]) {
       if (!e.alive || e.fresh) continue;
-      if (!e.st.keepBlock) e.block = 0;
-      this.fx.sync();
       await this.tickBurn(e);
       if (s.over) return;
       if (!e.alive) continue;
@@ -285,10 +290,11 @@ export class Combat {
       if (s.over) return;
       if (e.alive) {
         await this.trigger('turnEnd', e);
-        this.tickDurations(e);
+        this.tickTurnEnd(e);
       }
       if (s.over) return;
     }
+    this.tickRound();
     for (const e of s.enemies) {
       delete e.fresh;
       if (e.alive) this.decideIntent(e);
@@ -297,14 +303,26 @@ export class Combat {
     await this.startTurn();
   }
 
-  tickDurations(u) {
-    for (const k of Object.keys(u.st)) {
-      const d = STATUS[k];
-      if (!d) continue;
-      if (d.kind === 'dur') {
-        u.st[k]--;
-        if (u.st[k] <= 0) delete u.st[k];
-      } else if (d.kind === 'temp') delete u.st[k];
+  // 持有者回合结束：清掉「本回合」类（temp）
+  tickTurnEnd(u) {
+    for (const k of Object.keys(u.st)) if (STATUS[k]?.kind === 'temp') delete u.st[k];
+    this.fx.sync();
+  }
+  // 一整轮（你的回合 + 妖兽回合）结束：持续回合类（dur）-1，「直到你下回合开始」类（round）清除。
+  // 刚在这一轮的末段（你的回合结束时、妖兽回合里）挂上的 dur 这次不减：
+  // 妖兽施加给你的破绽要在它们下一轮攻击时才生效，寒毒回合末给的寒霜要在你下回合才生效
+  tickRound() {
+    for (const u of [this.s.p, ...this.s.enemies.filter((e) => e.alive)]) {
+      const jst = u.jst || {};
+      for (const k of Object.keys(u.st)) {
+        const d = STATUS[k];
+        if (d?.kind === 'round') delete u.st[k];
+        else if (d?.kind === 'dur' && !jst[k]) {
+          u.st[k]--;
+          if (u.st[k] <= 0) delete u.st[k];
+        }
+      }
+      delete u.jst;
     }
     this.fx.sync();
   }
@@ -642,7 +660,11 @@ export class Combat {
     const s = this.s;
     if (s.finished) return;
     s.finished = true;
-    if (s.result === 'win') await this.trigger('combatEnd', s.p);
+    if (s.result === 'win') {
+      s.finishing = true;
+      await this.trigger('combatEnd', s.p);
+      delete s.finishing;
+    }
     this.run.hp = Math.max(0, Math.min(s.p.hp, s.p.maxHp));
     this.run.maxHp = s.p.maxHp;
   }
@@ -656,6 +678,7 @@ export class Combat {
     b = Math.max(0, Math.floor(b));
     if (b <= 0) return 0;
     u.block = Math.min(999, u.block + b);
+    if (u.isP && (this.s.phase === 'start' || this.s.phase === 'enemy')) u.blockCarry = (u.blockCarry || 0) + b;
     await this.fx.block(u, b);
     if (u.isP && o.card) await this.trigger('blockGained', u, b);
     if (u.st.spikes) await this.loseHp(u, u.st.spikes);
@@ -679,6 +702,8 @@ export class Combat {
     }
     if (key === 'frozen' && u.st.frozen) return;
     u.st[key] = (u.st[key] || 0) + n;
+    const ph = this.s.phase;
+    if (d.kind === 'dur' && n > 0 && (ph === 'enemy' || (u.isP && ph === 'turnEnd'))) (u.jst ||= {})[key] = true;
     if (u.st[key] === 0 || (u.st[key] < 0 && !d.canNeg)) delete u.st[key];
     await this.fx.status(u, key, n);
     if (!u.isP && src && src.isP && d.debuff) await this.trigger('debuffApplied', src, u, key, n);

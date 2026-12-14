@@ -1,5 +1,6 @@
 // 状态（增益 / 减益 / 心诀）注册表
-// kind: 'stack' 叠层常驻；'dur' 持续回合（在持有者回合结束时 -1）；'temp' 持有者回合结束时清除；'flag' 心诀（数值表示强度）
+// kind: 'stack' 叠层常驻；'dur' 持续回合（每轮——你的回合加妖兽回合——结束时 -1，刚在这一轮末段挂上的不减）；
+//       'temp' 持有者回合结束时清除（「本回合」）；'round' 你下回合开始时清除；'flag' 心诀（数值表示强度）
 // hooks: (c, unit, n, ...args) => Promise
 export const STATUS = {
   // ---------- 通用 ----------
@@ -54,8 +55,8 @@ export const STATUS = {
     desc: (n) => `下回合多抽${n}张牌。`,
   },
   fireShield: {
-    name: '赤焰护体', glyph: '焰', buff: true, kind: 'temp',
-    desc: (n) => `本回合受到攻击时，对攻击者施加${n}层灼烧。`,
+    name: '赤焰护体', glyph: '焰', buff: true, kind: 'round',
+    desc: (n) => `直到你下回合开始，受到攻击时对攻击者施加${n}层灼烧。`,
     hooks: { async attacked(c, u, n, src) { if (src && src !== u) await c.applyStatus(src, 'burn', n, u); } },
   },
   // ---------- 敌人专属 ----------
