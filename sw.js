@@ -1,5 +1,5 @@
 // 由 tools/gen_sw.py 生成，请勿手改
-const VERSION = 'shanhai-5e158d73d85a';
+const VERSION = 'shanhai-f9ca12be32ec';
 const FILES = [
 "./",
 "index.html",
@@ -73,8 +73,10 @@ const FILES = [
 "assets/icons/icon.svg"
 ];
 
+// 安装新版本时绕过浏览器的 HTTP 缓存，逐个向服务器要最新文件：
+// nginx 默认不给过期时间，浏览器会自行估算，否则新版缓存里可能混进上一版的文件
 self.addEventListener('install', (e) => {
-  e.waitUntil(caches.open(VERSION).then((c) => c.addAll(FILES)).then(() => self.skipWaiting()));
+  e.waitUntil(caches.open(VERSION).then((c) => c.addAll(FILES.map((f) => new Request(f, { cache: 'reload' })))).then(() => self.skipWaiting()));
 });
 self.addEventListener('activate', (e) => {
   e.waitUntil(

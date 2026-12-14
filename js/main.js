@@ -67,7 +67,7 @@ function registerSW() {
   if (!('serviceWorker' in navigator)) return;
   const local = ['localhost', '127.0.0.1', ''].includes(location.hostname) || location.protocol === 'file:';
   if (local && !location.search.includes('sw')) return; // 本地开发时不缓存
-  navigator.serviceWorker.register('sw.js').catch(() => {});
+  navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).catch(() => {}); // 检查更新时总是向服务器要 sw.js
 }
 
 boot();
