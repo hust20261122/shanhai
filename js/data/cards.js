@@ -30,6 +30,23 @@ const heatN = (x) => (x.c ? x.c.s.p.heat : 0);
 const seedsN = (x) => (x.c ? x.c.s.p.seeds.length : 0);
 const drawnN = (x) => (x.c ? x.c.s.tc.drawn || 0 : 0);
 const sheng = (text) => custom(text, async () => {}); // 仅文字，逻辑在主效果中判断 x.sheng
+const heldN = (x) => x.card?.m?.held || 0;
+const weakOf = (x) => x.target?.st?.weak || 0;
+// 从卡池随机抽 n 张（凡品多、仙品少，本职牌更常见）让玩家选一张，本回合 0 费加入手牌
+async function discover(x, n) {
+  const c = x.c;
+  const pool = cardPool(c.run.char).filter((d) => d.id !== 'linguang');
+  const W = { C: 6, U: 3, R: 1 };
+  const ids = [];
+  for (let i = 0; i < n; i++) {
+    const cands = pool.filter((d) => !ids.includes(d.id));
+    if (!cands.length) break;
+    ids.push(c.rng.weighted(cands.map((d) => [d.id, W[d.rar] * (d.char ? 2 : 1)])));
+  }
+  const opts = ids.map((id) => ({ uid: 'g' + c.s.uid++, id, up: false, m: {} }));
+  const [pick] = await c.choose(opts, { prompt: '灵光一现：选择一张牌', alwaysAsk: true, show: 'row' });
+  if (pick) await c.addCards(pick.id, 'hand', 1, { costT: 0 });
+}
 
 // =====================================================================
 // 起始牌
@@ -116,6 +133,22 @@ C('taibai', { name: '太白剑诀', el: 'metal', type: 'pow', rar: 'R', cost: 2,
 C('wanjun', { name: '万钧', el: 'metal', type: 'atk', rar: 'R', cost: 3, glyph: '钧', fx: [dmg(24, 30, { strMult: 3 }), custom(`${kw('锋锐')}对此牌生效3倍`, async () => {})], flavor: '一发千钧，雷霆万钧。' });
 C('jinshen', { name: '金身不坏', el: 'metal', type: 'pow', rar: 'R', cost: 2, glyph: '刚', fx: [gain('plated', 5, 7), gain('artifact', 1, 2)], flavor: '金身已成，万劫不坏。' });
 
+C('duanjin', {
+  name: '断金', el: 'metal', type: 'atk', rar: 'C', cost: 1, glyph: '断',
+  fx: [dmg(5, 6, { hits: [2, 2] }), custom((x) => `若目标有${kw('破绽')}，再造成${num(x.up ? 6 : 5, x.upPreview ? 5 : null)}点伤害`, async (x) => { if (x.target?.alive && x.target.st.vuln) await x.c.attack(x, x.target, x.up ? 6 : 5); }, { target: 'enemy' })],
+  sheng: [apply('vuln', 1, 1)],
+  flavor: '二人同心，其利断金。',
+});
+C('cangfeng', {
+  name: '藏锋', el: 'metal', type: 'atk', rar: 'U', cost: 1, glyph: '藏', kw: { retain: true },
+  fx: [
+    dmg((x) => 6 + 4 * heldN(x), (x) => 8 + 5 * heldN(x)),
+    custom((x) => `每在手中${kw('保留')}一回合，伤害+${num(x.up ? 5 : 4, x.upPreview ? 4 : null)}（打出后重置）`, async (x) => { x.card.m.held = 0; }),
+  ],
+  onTurnEnd(c, card) { card.m.held = (card.m.held || 0) + 1; },
+  flavor: '藏锋守拙，一鸣惊人。',
+});
+
 // =====================================================================
 // 木：生机 · 荆棘 · 成长
 // =====================================================================
@@ -164,6 +197,9 @@ C('luoye', {
 C('fusang', { name: '扶桑神木', el: 'wood', type: 'pow', rar: 'R', cost: 2, glyph: '桑', fx: [gain('p_fusang', 1), gain('regen', 4, 6)], flavor: '汤谷上有扶桑，十日所浴。' });
 C('jianmu', { name: '建木', el: 'wood', type: 'pow', rar: 'R', cost: 2, costU: 1, glyph: '建', fx: [gain('p_jianmu', 1)], flavor: '建木百仞无枝，众帝所自上下。' });
 C('qinglong', { name: '青龙啸', el: 'wood', type: 'atk', rar: 'R', cost: 2, glyph: '龙', fx: [dmg(12, 16, { all: true }), gain('regen', 5, 6)], sheng: [gain('str', 1, 2)], flavor: '东方青龙，啸动山林。' });
+
+C('zheliu', { name: '折柳', el: 'wood', type: 'atk', rar: 'C', cost: 1, glyph: '柳', fx: [dmg(6, 9), heal(2, 3)], sheng: [gain('regen', 2)], flavor: '昔我往矣，杨柳依依。' });
+C('kurong', { name: '枯荣', el: 'wood', type: 'pow', rar: 'U', cost: 1, costU: 0, glyph: '荣', fx: [gain('p_kurong', 1)], flavor: '离离原上草，一岁一枯荣。' });
 
 // =====================================================================
 // 水：抽牌 · 寒霜 · 控制
@@ -216,6 +252,22 @@ C('shangshan', { name: '上善若水', el: 'water', type: 'pow', rar: 'R', cost:
 C('beiming', { name: '北冥鲲鹏', el: 'water', type: 'atk', rar: 'R', cost: 3, costU: 2, glyph: '鲲', fx: [dmg((x) => 20 + 3 * drawnN(x), null, { label: '20+本回合抽牌数×3' })], flavor: '北冥有鱼，其名为鲲。' });
 C('chuanliu', { name: '川流不息', el: 'water', type: 'pow', rar: 'R', cost: 1, costU: 0, glyph: '川', fx: [gain('p_chuanliu', 1)], flavor: '逝者如斯夫，不舍昼夜。' });
 
+C('hantan', {
+  name: '寒潭', el: 'water', type: 'atk', rar: 'C', cost: 1, glyph: '潭',
+  fx: [dmg((x) => 6 + 3 * weakOf(x), (x) => 8 + 4 * weakOf(x), { label: (x) => (x.up ? '8+目标寒霜×4' : '6+目标寒霜×3') })],
+  sheng: [apply('weak', 1, 2)],
+  flavor: '寒潭渡鹤影，冷月葬花魂。',
+});
+C('xixin', {
+  name: '洗心', el: 'water', type: 'skl', rar: 'U', cost: 1, costU: 0, glyph: '洗',
+  fx: [custom(`${kw('消耗')}手中所有杂念与心魔，每消耗一张抽1张牌；再抽2张牌`, async (x) => {
+    const bad = x.c.s.hand.filter((c) => ['sts', 'cur'].includes(CARDS[c.id].type));
+    for (const c of bad) await x.c.exhaustCard(c);
+    if (!x.c.s.over) await x.c.drawCards(bad.length + 2);
+  })],
+  flavor: '洗心涤虑，返璞归真。',
+});
+
 // =====================================================================
 // 火：灼烧 · 爆发 · 群攻
 // =====================================================================
@@ -265,6 +317,13 @@ C('sanmei', { name: '三昧真火', el: 'fire', type: 'pow', rar: 'R', cost: 2, 
 C('zhuque', { name: '朱雀', el: 'fire', type: 'atk', rar: 'R', cost: 3, glyph: '雀', fx: [dmg(18, 24, { all: true }), apply('burn', 5, 6, 'all')], sheng: [energy(2)], kw: { exhaust: true }, flavor: '南方朱雀，浴火长鸣。' });
 C('yehuo', { name: '业火', el: 'fire', type: 'atk', rar: 'R', cost: 1, glyph: '业', fx: [dmg((x) => 10 + 3 * (x.c ? x.c.s.cc.exhausted : 0), (x) => 14 + 3 * (x.c ? x.c.s.cc.exhausted : 0), { label: (x) => (x.up ? '14+本场消耗牌数×3' : '10+本场消耗牌数×3') })], flavor: '业火焚身，因果自偿。' });
 
+C('niepan', { name: '涅槃', el: 'fire', type: 'pow', rar: 'U', cost: 1, glyph: '槃', fx: [gain('p_niepan', 3, 4)], flavor: '浴火重生，涅槃不灭。' });
+C('suihuo', {
+  name: '燧火', el: 'fire', type: 'skl', rar: 'C', cost: 0, glyph: '燧',
+  fx: [custom(`若目标已有${kw('灼烧')}，抽1张牌`, async (x) => { if (x.target?.st.burn) await x.c.drawCards(1); }, { target: 'enemy' }), apply('burn', 2, 3)],
+  flavor: '钻燧取火，星火燎原。',
+});
+
 // =====================================================================
 // 土：护体 · 坚韧 · 厚重
 // =====================================================================
@@ -290,6 +349,13 @@ C('zhendi', {
 C('budong', { name: '不动如山', el: 'earth', type: 'pow', rar: 'R', cost: 2, costU: 1, glyph: '山', fx: [gain('p_budong', 1)], flavor: '不动如山，难知如阴。' });
 C('houde', { name: '厚德载物', el: 'earth', type: 'pow', rar: 'R', cost: 1, glyph: '德', fx: [gain('p_houde', 4, 6)], flavor: '厚德载物，自强不息。' });
 C('pangu', { name: '盘古开天', el: 'earth', type: 'atk', rar: 'R', cost: 3, costU: 2, glyph: '盘', fx: [dmg((x) => (x.c ? x.c.s.p.block : 0), null, { all: true, labelFull: '对所有敌人造成等同于你护体值的伤害' })], flavor: '盘古开天地，清者为天，浊者为地。' });
+
+C('leishi', { name: '垒石', el: 'earth', type: 'skl', rar: 'C', cost: 1, glyph: '垒', fx: [blk(5, 7), gain('nextBlock', 5, 7)], flavor: '垒石为垣，层层设防。' });
+C('guben', {
+  name: '固本', el: 'earth', type: 'skl', rar: 'U', cost: 1, glyph: '固',
+  fx: [blk(6, 9), custom(`获得等同于当前${kw('护体')}一半的${kw('磐石')}`, async (x) => { const n = Math.floor(x.c.s.p.block / 2); if (n > 0) await x.c.applyStatus(x.c.s.p, 'nextBlock', n); })],
+  flavor: '固本培元，根基自稳。',
+});
 
 // =====================================================================
 // 无属性：不推进、也不打断相生链
@@ -324,6 +390,29 @@ C('wudao', { name: '悟道', el: 'none', type: 'pow', rar: 'U', cost: 1, costU: 
 C('hunyuan', { name: '混元一气', el: 'none', type: 'atk', rar: 'R', cost: 1, glyph: '混', wild: true, fx: [custom('此牌视为被上一张牌所生的属性', async () => {}), dmg(7, 10)], sheng: [draw(1, 2)], flavor: '混元一气，化生万物。' });
 C('tianyan', { name: '天衍', el: 'none', type: 'pow', rar: 'R', cost: 2, costU: 1, glyph: '衍', fx: [gain('p_tianyan', 1)], flavor: '大衍之数五十，其用四十有九。' });
 C('lunzhuan', { name: '五行轮转', el: 'none', type: 'skl', rar: 'R', cost: 1, costU: 0, glyph: '轮', fx: [custom('本回合你打出的牌必定触发相生', async (x) => { x.c.s.tc.allSheng = true; x.c.fx.sync(); })], kw: { exhaust: true }, flavor: '五行轮转，生生不息。' });
+
+C('linguang', {
+  name: '灵光一现', el: 'none', type: 'skl', rar: 'U', cost: 1, costU: 0, glyph: '光', kw: { exhaust: true },
+  fx: [custom('从3张随机牌中选1张加入手牌，本回合费用为0', async (x) => { await discover(x, 3); })],
+  flavor: '灵光一现，妙手偶得。',
+});
+C('bugua', {
+  name: '卜卦', el: 'none', type: 'skl', rar: 'C', cost: 0, glyph: '卜',
+  fx: [custom((x) => `随机得${x.up ? '两卦（不重复）' : '一卦'}：抽2张牌、1点${kw('灵力')}、7点${kw('护体')}或对随机敌人造成9点伤害`, async (x) => {
+    const GUA = [
+      async () => { await x.c.drawCards(2); },
+      async () => { x.c.s.p.energy += 1; x.c.fx.sync(); await x.c.fx.energy?.(1); },
+      async () => { await x.c.gainBlock(x.c.s.p, 7, { card: x.card }); },
+      async () => { await x.c.attackRandom(x, 9, {}); },
+    ];
+    for (const f of x.c.rng.sample(GUA, x.up ? 2 : 1)) {
+      if (x.c.s.over) return;
+      await f();
+    }
+  })],
+  flavor: '卜以决疑，不疑何卜。',
+});
+C('zhoutian', { name: '周天', el: 'none', type: 'pow', rar: 'R', cost: 2, glyph: '周', fx: [gain('p_zhoutian', 1, 2)], flavor: '小周天转，大周天成。' });
 
 // =====================================================================
 // 剑修专属
@@ -365,6 +454,41 @@ C('jian_wanjian', {
 C('jian_zhen', { name: '剑阵·四象', el: 'water', type: 'pow', rar: 'R', cost: 2, costU: 1, glyph: '阵', char: 'sword', fx: [gain('p_jianzhen', 1)], flavor: '青龙白虎，朱雀玄武，剑镇四方。' });
 C('jian_shuanghan', { name: '一剑霜寒', el: 'water', type: 'atk', rar: 'R', cost: 2, glyph: '霜', char: 'sword', fx: [dmg((x) => 4 * swordsN(x), (x) => 6 * swordsN(x), { all: true, label: (x) => (x.up ? '飞剑数×6' : '飞剑数×4') }), apply('weak', 2, 2, 'all')], flavor: '一剑霜寒十四州。' });
 
+C('jian_yu', {
+  name: '剑雨', el: 'metal', type: 'atk', rar: 'C', cost: 1, glyph: '雨', char: 'sword',
+  fx: [dmg(3, 4, { rand: true, hits: [(x) => 1 + swordsN(x), (x) => 1 + swordsN(x)], labelFull: (x) => `对随机敌人造成<b class="n">${x.up ? 4 : 3}</b>点伤害，次数为${kw('飞剑')}数+1` })],
+  sheng: [swords(1)],
+  flavor: '剑落如雨，避无可避。',
+});
+C('jian_yang', { name: '养剑', el: 'water', type: 'skl', rar: 'C', cost: 1, glyph: '养', char: 'sword', fx: [gain('swordInt', 1, 2), draw(1)], flavor: '以气养剑，剑通人性。' });
+C('jian_xu', {
+  name: '蓄剑', el: 'metal', type: 'skl', rar: 'U', cost: 1, glyph: '蓄', char: 'sword', kw: { retain: true },
+  fx: [custom((x) => `召唤${kw('飞剑')}，数量为本回合已打出的攻击牌数+${num(x.up ? 2 : 1, x.upPreview ? 1 : null)}`, async (x) => { await x.c.addSwords((x.c.s.tc.atk || 0) + (x.up ? 2 : 1)); })],
+  flavor: '引而不发，跃如也。',
+});
+C('jian_wu', { name: '剑舞', el: 'metal', type: 'pow', rar: 'U', cost: 1, glyph: '舞', char: 'sword', fx: [gain('p_jianwu', 25, 40)], flavor: '一舞剑器动四方。' });
+C('jian_feixian', {
+  name: '天外飞仙', el: 'metal', type: 'atk', rar: 'R', cost: 2, glyph: '仙', char: 'sword',
+  fx: [dmg(16, 22), custom(`若击杀目标，召唤3柄${kw('飞剑')}并获得1点${kw('灵力')}`, async (x) => {
+    if (x.target && !x.target.alive) {
+      await x.c.addSwords(3);
+      x.c.s.p.energy += 1;
+      x.c.fx.sync();
+      await x.c.fx.energy?.(1);
+    }
+  }, { target: 'enemy' })],
+  flavor: '天外飞仙，一剑西来。',
+});
+C('jian_zhong', {
+  name: '剑冢', el: 'metal', type: 'skl', rar: 'R', cost: 1, glyph: '冢', char: 'sword', kw: { exhaust: true },
+  fx: [custom((x) => `${kw('消耗')}手中所有攻击牌，每张召唤${num(x.up ? 3 : 2, x.upPreview ? 2 : null)}柄${kw('飞剑')}`, async (x) => {
+    const atks = x.c.s.hand.filter((c) => CARDS[c.id].type === 'atk');
+    for (const c of atks) await x.c.exhaustCard(c);
+    if (atks.length && !x.c.s.over) await x.c.addSwords(atks.length * (x.up ? 3 : 2));
+  })],
+  flavor: '剑冢埋锋，万剑同眠。',
+});
+
 // =====================================================================
 // 丹修专属
 // =====================================================================
@@ -398,6 +522,24 @@ C('dan_lianhuan', {
   kw: { exhaust: true },
   flavor: '一炉三丹，环环相扣。',
 });
+C('dan_sha', {
+  name: '丹砂', el: 'fire', type: 'atk', rar: 'C', cost: 1, glyph: '砂', char: 'alchemy',
+  fx: [dmg(6, 8), custom((x) => `施加等同于${kw('炉温')}${x.up ? '' : '一半'}的${kw('灼烧')}`, async (x) => { const n = x.up ? x.c.s.p.heat : Math.floor(x.c.s.p.heat / 2); if (n > 0 && x.target?.alive) await x.c.applyStatus(x.target, 'burn', n, x.c.s.p); }, { target: 'enemy' })],
+  flavor: '丹砂入炉，赤如凝血。',
+});
+C('dan_shiyao', {
+  name: '试药', el: 'earth', type: 'skl', rar: 'C', cost: 0, glyph: '试', char: 'alchemy',
+  fx: [custom((x) => `${x.up ? '' : '失去2点生命，'}炼成1颗随机${kw('灵丹')}`, async (x) => { if (!x.up) await x.c.loseHp(x.c.s.p, 2); if (!x.c.s.over) await x.c.brewPill(1); })],
+  flavor: '神农尝百草，一日而遇七十毒。',
+});
+C('dan_yaowang', { name: '药王', el: 'earth', type: 'pow', rar: 'U', cost: 1, glyph: '药', char: 'alchemy', fx: [gain('p_yaowang', 3, 5)], flavor: '药王出世，百草称臣。' });
+C('dan_cuihuo', {
+  name: '淬火', el: 'fire', type: 'atk', rar: 'U', cost: 1, glyph: '淬', char: 'alchemy',
+  fx: [dmg(8, 11), custom(`${kw('炉温')}-3，每降1点获得3点${kw('护体')}`, async (x) => { const d = Math.min(3, x.c.s.p.heat); if (d) { await x.c.addHeat(-d); await x.c.gainBlock(x.c.s.p, d * 3, { card: x.card }); } })],
+  flavor: '百炼之钢，淬火方成。',
+});
+C('dan_zhading', { name: '炸鼎', el: 'fire', type: 'skl', rar: 'R', cost: 2, costU: 1, glyph: '炸', char: 'alchemy', kw: { exhaust: true }, fx: [custom(`立即${kw('炸炉')}`, async (x) => { await x.c.explode(); })], flavor: '鼎裂丹飞，声震百里。' });
+C('dan_danhai', { name: '丹海', el: 'earth', type: 'pow', rar: 'R', cost: 2, costU: 1, glyph: '海', char: 'alchemy', fx: [gain('p_danhai', 1)], flavor: '丹如沧海，取之不竭。' });
 // 灵丹（开炉炼成）
 const pill = { el: 'none', type: 'skl', rar: 'X', cost: 0, kw: { exhaust: true }, pill: true };
 C('pill_huiyuan', { ...pill, name: '回元丹', glyph: '元', fx: [energy(1), draw(1)], flavor: '回元固本。' });
@@ -423,6 +565,33 @@ C('ling_ganlin', { name: '甘霖', el: 'water', type: 'skl', rar: 'U', cost: 2, 
 C('ling_shihun', { name: '噬魂花', el: 'wood', type: 'skl', rar: 'R', cost: 2, costU: 1, glyph: '噬', char: 'spirit', fx: [plant('shihun')], flavor: '彼岸花开，噬魂夺魄。' });
 C('ling_baihua', { name: '百花齐放', el: 'wood', type: 'skl', rar: 'R', cost: 2, costU: 1, glyph: '百', char: 'spirit', fx: [custom(`所有${kw('灵种')}立即${kw('开花')}`, async (x) => { for (const s of [...x.c.s.p.seeds]) { if (x.c.s.over) return; await x.c.bloomSeed(s); } })], kw: { exhaust: true }, flavor: '百花齐放，春满人间。' });
 C('ling_zhifan', { name: '枝繁叶茂', el: 'wood', type: 'pow', rar: 'R', cost: 3, costU: 2, glyph: '茂', char: 'spirit', fx: [gain('p_zhifan', 1)], flavor: '本固枝荣，叶茂花繁。' });
+
+C('ling_tengsuo', {
+  name: '藤索', el: 'wood', type: 'atk', rar: 'C', cost: 1, glyph: '索', char: 'spirit',
+  fx: [dmg(6, 9), custom(`最早种下的${kw('灵种')}成长1`, async (x) => { const sd = x.c.s.p.seeds[0]; if (sd) await x.c.growSeed(sd, 1); })],
+  flavor: '藤索如龙，缚敌于野。',
+});
+C('ling_fenzhu', {
+  name: '分株', el: 'water', type: 'skl', rar: 'C', cost: 1, glyph: '株', char: 'spirit',
+  fx: [custom(`种下一颗与最早${kw('灵种')}相同的灵种（没有则随机）`, async (x) => { const sd = x.c.s.p.seeds[0]; await x.c.plantSeed(sd ? sd.id : 'random'); }), blk(3, 6)],
+  flavor: '一株分作两株栽。',
+});
+C('ling_luohong', { name: '落红', el: 'wood', type: 'pow', rar: 'U', cost: 1, glyph: '红', char: 'spirit', fx: [gain('p_luohong', 3, 5)], flavor: '落红不是无情物，化作春泥更护花。' });
+C('ling_yizhong', {
+  name: '异种', el: 'wood', type: 'skl', rar: 'U', cost: 1, glyph: '异', char: 'spirit',
+  fx: [custom((x) => `种下2颗随机${kw('灵种')}${x.up ? '，然后所有灵种成长1' : ''}`, async (x) => {
+    await x.c.plantSeed('random');
+    if (!x.c.s.over) await x.c.plantSeed('random');
+    if (x.up && !x.c.s.over) await x.c.growAll(1);
+  })],
+  flavor: '异种奇葩，莫知其名。',
+});
+C('ling_senluo', {
+  name: '森罗', el: 'wood', type: 'atk', rar: 'R', cost: 2, glyph: '森', char: 'spirit',
+  fx: [dmg((x) => 6 + 3 * seedsN(x), (x) => 8 + 4 * seedsN(x), { all: true, label: (x) => (x.up ? '8+灵种数×4' : '6+灵种数×3') }), growAll(1)],
+  flavor: '森罗万象，草木皆兵。',
+});
+C('ling_bingdi', { name: '并蒂', el: 'water', type: 'pow', rar: 'R', cost: 2, costU: 1, glyph: '蒂', char: 'spirit', fx: [gain('p_bingdi', 1)], flavor: '并蒂芙蓉本自双。' });
 
 // 灵种定义
 function S(id, d) {

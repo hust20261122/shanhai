@@ -126,6 +126,34 @@ export const STATUS = {
     desc: (n) => `回合开始时，若相生链不为空，势+${n}。`,
     hooks: { async turnStart(c, u, n) { if (c.s.chain.last) { c.s.chain.n = Math.min(4, c.s.chain.n + n); c.fx.sync(); } } },
   },
+  p_kurong: {
+    name: '枯荣', glyph: '荣', buff: true, kind: 'flag', power: true,
+    desc: (n) => (n > 1 ? `每当你回复生命，对随机敌人造成回复量${n}倍的伤害。` : '每当你回复生命，对随机敌人造成等量伤害。'),
+    hooks: { async healed(c, u, n, got) { const e = c.randomEnemy(); if (e) await c.dealDamage(u, e, got * n, { el: 'wood', quick: true }); } },
+  },
+  p_niepan: {
+    name: '涅槃', glyph: '槃', buff: true, kind: 'flag', power: true,
+    desc: (n) => `每当一张牌被消耗，对所有敌人造成${n}点伤害。`,
+    hooks: {
+      async exhaust(c, u, n) {
+        for (const e of c.alive()) {
+          await c.dealDamage(u, e, n, { el: 'fire', quick: true });
+          if (c.s.over) return;
+        }
+      },
+    },
+  },
+  p_zhoutian: {
+    name: '周天', glyph: '周', buff: true, kind: 'flag', power: true,
+    desc: (n) => `每次五行归一，抽牌堆中随机${n}张牌本场战斗费用变为0。`,
+    hooks: {
+      async unity(c, u, n) {
+        const pool = c.s.draw.filter((card) => c.costOf(card) > 0);
+        for (const card of c.rng.sample(pool, Math.min(n, pool.length))) card.costC = 0;
+        c.fx.sync();
+      },
+    },
+  },
   // 剑修
   swordInt: { name: '剑意', glyph: '意', buff: true, kind: 'stack', desc: (n) => `飞剑伤害+${n}。` },
   p_jianzhen: { name: '剑阵', glyph: '阵', buff: true, kind: 'flag', power: true, desc: (n) => `回合开始时召唤${n}柄飞剑。`, hooks: { async turnStart(c, u, n) { await c.addSwords(n); } } },
@@ -134,6 +162,22 @@ export const STATUS = {
     desc: (n) => `每当飞剑斩击，获得${n}点护体。`,
     hooks: { async swordStrike(c, u, n) { await c.gainBlock(u, n); } },
   },
+  p_jianwu: {
+    name: '剑舞', glyph: '舞', buff: true, kind: 'flag', power: true,
+    desc: (n) => `飞剑斩击后，有${Math.min(100, n)}%的几率再斩击一次。`,
+    hooks: {
+      // 追加的一斩不再连锁
+      async swordStrike(c, u, n, target) {
+        if (c.s.jianwu || !c.rng.chance(Math.min(100, n) / 100)) return;
+        c.s.jianwu = true;
+        try {
+          await c.swordStrike(target);
+        } finally {
+          c.s.jianwu = false;
+        }
+      },
+    },
+  },
   // 丹修
   p_wenwu: { name: '文武火', glyph: '武', buff: true, kind: 'flag', power: true, desc: (n) => `回合开始时炉温+${n}。`, hooks: { async turnStart(c, u, n) { await c.addHeat(n); } } },
   p_danxin: { name: '丹心', glyph: '丹', buff: true, kind: 'flag', power: true, desc: () => '炸炉不再伤害你，且伤害+10。' },
@@ -141,6 +185,16 @@ export const STATUS = {
     name: '炉火纯青', glyph: '青', buff: true, kind: 'flag', power: true,
     desc: (n) => `每当炉温升高，获得${n}点护体。`,
     hooks: { async heatUp(c, u, n) { await c.gainBlock(u, n); } },
+  },
+  p_yaowang: {
+    name: '药王', glyph: '药', buff: true, kind: 'flag', power: true,
+    desc: (n) => `每打出一张灵丹，获得${n}点护体，炉温+1。`,
+    hooks: { async cardPlayed(c, u, n, card, def) { if (def.pill) { await c.gainBlock(u, n); await c.addHeat(1); } } },
+  },
+  p_danhai: {
+    name: '丹海', glyph: '海', buff: true, kind: 'flag', power: true,
+    desc: (n) => `回合开始时炼成${n}颗随机灵丹。`,
+    hooks: { async turnStart(c, u, n) { await c.brewPill(n); } },
   },
   // 灵修
   p_chunfeng: {
@@ -157,6 +211,29 @@ export const STATUS = {
     name: '根深蒂固', glyph: '根', buff: true, kind: 'flag', power: true,
     desc: (n) => `每当灵种成长，获得${n}点护体。`,
     hooks: { async seedGrow(c, u, n) { await c.gainBlock(u, n); } },
+  },
+  p_luohong: {
+    name: '落红', glyph: '红', buff: true, kind: 'flag', power: true,
+    desc: (n) => `每当灵种开花，对所有敌人造成${n}点伤害。`,
+    hooks: {
+      async seedBloom(c, u, n) {
+        for (const e of c.alive()) {
+          await c.dealDamage(u, e, n, { el: 'wood', quick: true });
+          if (c.s.over) return;
+        }
+      },
+    },
+  },
+  p_bingdi: {
+    name: '并蒂', glyph: '蒂', buff: true, kind: 'flag', power: true,
+    desc: (n) => (n > 1 ? `每回合前${n}颗开花的灵种，效果结算两次。` : '每回合第一颗开花的灵种，效果结算两次。'),
+    hooks: {
+      async seedBloom(c, u, n, seed) {
+        if ((c.s.tc.bingdi || 0) >= n) return;
+        c.s.tc.bingdi = (c.s.tc.bingdi || 0) + 1;
+        await c.bloomEffect(seed);
+      },
+    },
   },
 };
 

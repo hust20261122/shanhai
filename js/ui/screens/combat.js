@@ -13,7 +13,7 @@ import { STATUS } from '../../engine/statuses.js';
 import { EL, ELS, GEN, OVER, isEl, overBy } from '../../core/elements.js';
 import { cnNum, clamp } from '../../core/util.js';
 import { cardEl, refreshCard, inspectCard, statusInfo, seedDesc, keywordsOf } from '../cardview.js';
-import { deckView, toast, tip, hideTip, modal, confirmBox, elementChoice, potionHtml } from '../overlays.js';
+import { deckView, toast, tip, hideTip, modal, confirmBox, elementChoice, potionHtml, cardChoice } from '../overlays.js';
 import { topbar } from '../topbar.js';
 import { ICON, intentIcon, INTENT_NAME } from '../icons.js';
 import { sfx, haptic } from '../audio.js';
@@ -1758,6 +1758,11 @@ export function mount(root) {
       await wait(260);
     },
     async choose(o) {
+      // 「从几张里挑一张」：大牌一字排开
+      if (o.show === 'row') {
+        const i = await cardChoice({ title: o.prompt, options: o.cards, skippable: !!o.optional, skipText: '不选' });
+        return i == null ? [] : [o.cards[i]];
+      }
       const res = await deckView({
         title: o.prompt,
         cards: o.cards,

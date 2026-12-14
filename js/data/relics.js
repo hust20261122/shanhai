@@ -1,6 +1,8 @@
 // 法宝。rar: S 起始, C 凡品, U 灵品, R 仙品, B 首领, P 坊市, E 奇遇
 // hooks: (c, r, ...args) 战斗内事件；mods: 战斗内同步修正；rmods: 局外修正；onPickup(run, r)
 import { ENEMIES } from './enemies.js';
+import { CARDS } from './cards.js';
+import { potionPool } from './potions.js';
 
 const tier = (e) => ENEMIES[e.id]?.tier || 'normal';
 
@@ -50,6 +52,14 @@ export const RELICS = {
   jinchan: { name: '金蟾', glyph: '蟾', rar: 'C', desc: '每场战斗胜利后额外获得12金。', rmods: { combatGold: (v) => v + 12 } },
   bishui: { name: '避水珠', glyph: '珠', rar: 'C', desc: '你免疫寒霜。', mods: { immune: (v, c, r, key) => v || key === 'weak' } },
   huoshu: { name: '火鼠裘', glyph: '裘', rar: 'C', desc: '受到攻击时，对攻击者施加2层灼烧。', hooks: { async attacked(c, r, src) { if (src && src.alive) await c.applyStatus(src, 'burn', 2, c.s.p); } } },
+  xianglu: { name: '焚香炉', glyph: '香', rar: 'C', desc: '每当一张牌被消耗，获得3点护体。', hooks: { async exhaust(c) { await c.gainBlock(c.s.p, 3); } } },
+  luopan: { name: '罗盘', glyph: '盘', rar: 'C', desc: '每次将弃牌堆洗入抽牌堆时，获得6点护体。', hooks: { async shuffle(c, r) { await c.fx.relic(r.id); await c.gainBlock(c.s.p, 6); } } },
+  shougu: { name: '兽骨', glyph: '骨', rar: 'C', desc: '每当一名敌人死亡，回复3点生命。', hooks: { async enemyDied(c) { await c.heal(c.s.p, 3); } } },
+  hanyu: {
+    name: '寒玉', glyph: '寒', rar: 'C', desc: '你每次施加寒霜，额外施加1层。',
+    hooks: { async debuffApplied(c, r, u, key) { if (key === 'weak' && u.alive && u.st.weak) c.addStatusRaw(u, 'weak', 1); } },
+  },
+  yaonang: { name: '药囊', glyph: '药', rar: 'C', desc: '每当你使用丹药，获得6点护体。', hooks: { async potionUsed(c, r) { await c.fx.relic(r.id); await c.gainBlock(c.s.p, 6); } } },
   taomu: { name: '桃木剑', glyph: '桃', rar: 'C', desc: '对大妖与首领的攻击伤害+3。', mods: { atkAdd: (v, c, r, tgt) => (tgt && !tgt.isP && tier(tgt) !== 'normal' ? v + 3 : v) } },
 
   // ---------- 灵品 ----------
@@ -78,6 +88,51 @@ export const RELICS = {
     hooks: { async sheng(c, r) { if (c.s.tc.sheng === 1) { await c.fx.relic(r.id); await c.drawCards(1); } } },
   },
 
+  dashen: {
+    name: '打神鞭', glyph: '鞭', rar: 'U', desc: '每当你对敌人施加负面状态，对其造成2点伤害。',
+    hooks: { async debuffApplied(c, r, u) { if (u.alive) await c.dealDamage(c.s.p, u, 2, { el: 'none', quick: true }); } },
+  },
+  luobao: {
+    name: '落宝金钱', glyph: '宝', rar: 'U', desc: '每当一名敌人死亡，有30%的几率获得一枚随机丹药（需有空位）。',
+    hooks: {
+      async enemyDied(c, r) {
+        const i = c.run.potions.indexOf(null);
+        if (i < 0 || c.run.relics.some((x) => RELICS[x.id]?.noPotion) || !c.rng.chance(0.3)) return;
+        c.run.potions[i] = c.rng.pick([...potionPool('C'), ...potionPool('C'), ...potionPool('U')]);
+        await c.fx.relic(r.id);
+        c.fx.sync();
+      },
+    },
+  },
+  yinyangjing: {
+    name: '阴阳镜', glyph: '阴', rar: 'U', desc: '每回合打出攻击牌后，下一张术法牌费用-1（每回合一次）。',
+    mods: { cardCost: (v, c, r, card) => (c.s.tc?.yinyang === 1 && CARDS[card.id].type === 'skl' ? v - 1 : v) },
+    hooks: {
+      async cardPlayed(c, r, card, def) {
+        const tc = c.s.tc;
+        if (def.type === 'atk' && !tc.yinyang) tc.yinyang = 1;
+        else if (def.type === 'skl' && tc.yinyang === 1) tc.yinyang = 2;
+        c.fx.sync();
+      },
+    },
+  },
+  bajiao: {
+    name: '芭蕉扇', glyph: '扇', rar: 'U', desc: '你的回合结束时，每名身上有灼烧的敌人再获得1层灼烧。',
+    hooks: { async turnEnd(c, r) { const on = c.alive().filter((e) => e.st.burn); if (on.length) await c.fx.relic(r.id); for (const e of on) await c.applyStatus(e, 'burn', 1, c.s.p); } },
+  },
+  jiansui: {
+    name: '剑穗', glyph: '穗', rar: 'U', char: 'sword', desc: '每回合第一次召唤飞剑时，额外召唤1柄。',
+    mods: { swordAdd: (v, c) => { const tc = c.s.tc; if (!tc || tc.jiansui) return v; tc.jiansui = true; return v + 1; } },
+  },
+  putuan: {
+    name: '风火蒲团', glyph: '蒲', rar: 'U', char: 'alchemy', desc: '每次炸炉后，炼成2颗随机灵丹。',
+    hooks: { async explode(c, r) { await c.fx.relic(r.id); await c.brewPill(2); } },
+  },
+  xirang: {
+    name: '息壤', glyph: '壤', rar: 'U', char: 'spirit', desc: '每当灵种开花，有50%的几率种下一颗随机灵种。',
+    hooks: { async seedBloom(c, r) { if (c.rng.chance(0.5)) await c.plantSeed('random'); } },
+  },
+
   // ---------- 仙品 ----------
   qixing: { name: '七星灯', glyph: '灯', rar: 'R', desc: '生命降为0时，复活并回复30%生命（仅一次）。', revive: 0.3 },
   jiulong: {
@@ -102,6 +157,25 @@ export const RELICS = {
   },
   yuqing: { name: '玉清符', glyph: '清', rar: 'R', desc: '你施加的灼烧+1，飞剑伤害+1，灵种开花时额外获得3点护体。', mods: { burnApply: (v) => v + 1, swordDmg: (v) => v + 1 }, hooks: { async seedBloom(c) { await c.gainBlock(c.s.p, 3); } } },
 
+  jinwu: {
+    name: '三足金乌', glyph: '乌', rar: 'R', desc: '你的回合开始时，对所有敌人施加1层灼烧。',
+    hooks: { async turnStart(c, r) { for (const e of c.alive()) await c.applyStatus(e, 'burn', 1, c.s.p); } },
+  },
+  qingniao: {
+    name: '青鸟', glyph: '鸟', rar: 'R', desc: '每回合打出第5张牌时，抽2张牌并获得1点灵力。',
+    hooks: {
+      async cardPlayed(c, r) {
+        if (c.s.tc.played !== 5) return;
+        await c.fx.relic(r.id);
+        await c.drawCards(2);
+        c.s.p.energy += 1;
+        c.fx.sync();
+        await c.fx.energy?.(1);
+      },
+    },
+  },
+  xuangui: { name: '玄龟甲', glyph: '龟', rar: 'R', desc: '回合开始时，你的护体至多保留10点，不会全部清零。', mods: { blockKeep: (v) => Math.max(v, 10) } },
+
   // ---------- 首领 ----------
   nuwa: {
     name: '女娲石', glyph: '娲', rar: 'B', desc: '每回合灵力+1。每场战斗开始时，将2张「杂念」洗入抽牌堆。',
@@ -121,6 +195,17 @@ export const RELICS = {
   haotian: {
     name: '昊天塔', glyph: '昊', rar: 'B', desc: '战斗开始时获得2层金身与12点护体。',
     hooks: { async combatStart(c, r) { await c.fx.relic(r.id); await c.applyStatus(c.s.p, 'artifact', 2); await c.gainBlock(c.s.p, 12); } },
+  },
+
+  kuafu: {
+    name: '夸父杖', glyph: '夸', rar: 'B', desc: '每回合灵力+1。每场战斗开始时失去2点生命。',
+    mods: { maxEnergy: (v) => v + 1 },
+    hooks: { async combatStart(c, r) { await c.fx.relic(r.id); await c.loseHp(c.s.p, 2); } },
+  },
+  jingwei: {
+    name: '精卫石', glyph: '卫', rar: 'B', desc: '每回合灵力+1。战斗开始时，所有敌人获得1层锋锐。',
+    mods: { maxEnergy: (v) => v + 1 },
+    hooks: { async combatStart(c) { for (const e of c.alive()) await c.applyStatus(e, 'str', 1, e); } },
   },
 
   // ---------- 坊市 ----------

@@ -62,14 +62,17 @@ export function recordRun(run, won, abandoned = false) {
   return run.recorded;
 }
 
-export function mount(root) {
-  const run = app.run;
+export function mount(root, params = {}) {
+  // 存档在第一次进入时就清掉了；转屏 / 窗口变化会重新挂载本屏，这时从 params 里取回这一局，直接显示结果不再重播动画
+  const run = app.run || params.run;
   if (!run) return go('title', {}, { instant: true });
+  const again = params.run === run;
+  params.run = run;
   const won = run.screen === 'victory';
   const rec = recordRun(run, won);
   dropRun();
   music(won ? 'calm' : null);
-  setTimeout(() => (won ? sfx.victory() : sfx.gong()), 200);
+  if (!again) setTimeout(() => (won ? sfx.victory() : sfx.gong()), 200);
   const ch = CHARACTERS[run.char];
   const bg = h('div.scr-bg.mist' + (won ? '' : '.dark'), { style: { backgroundImage: `url(${landscape(won ? 'title' : 'night', stage.W, stage.H, 9)})` } });
   const big = h('div.end-big' + (won ? '.won' : '.lost'), { text: won ? '功德圆满' : '身死道消' });
@@ -94,7 +97,7 @@ export function mount(root) {
   const words = ENDING[run.char]?.[won ? 'won' : 'lost'];
   const epi = h('div.end-epi', { html: `${best ? `<div>${best}</div>` : ''}${words ? `<q>${words}</q><cite>—— ${ch.name}</cite>` : ''}` });
   const scoreEl = h('div.end-score', h('small', { text: '修为' }), h('b', { text: '+0' }));
-  const grow = rec.before ? growPanel(rec, ch) : null;
+  const grow = rec.before ? growPanel(rec, ch, again) : null;
   const note = h('div.end-note', { html: rec.unlocked ? `<span class="seal-s">解锁</span> ${ch.name}的天劫第${cnNum(run.asc + 1)}重已开启` : run.asc ? `天劫 ${run.asc}` : '' });
   const btns = h(
     'div.end-btns',
@@ -102,8 +105,18 @@ export function mount(root) {
     h('button.btn', { text: '回到卷首', onclick: () => (sfx.click(), go('title')) }),
     h('button.btn.primary', { text: '再入山海', onclick: () => (sfx.click(), go('charselect')) }),
   );
-  const panel = h('div.end-panel', big, sub, grid, epi, scoreEl, ...(grow ? [grow.el] : []), note, btns);
+  // 标题在上、按钮钉在底部，中间放不下时滚动；横屏分左右两栏（战绩 | 修为）
+  const body = h('div.end-body', h('div.end-col', grid, epi), h('div.end-col', scoreEl, ...(grow ? [grow.el] : []), note));
+  const panel = h('div.end-panel' + (won ? '' : '.lost'), h('div.end-head', big, sub), body, btns);
   root.append(bg, h('div.rw-veil' + (won ? '' : '.dark')), panel);
+  if (grow) grow.follow = (el) => {
+    const over = el.offsetTop + el.offsetHeight - (body.scrollTop + body.clientHeight);
+    if (over > 0) body.scrollTo({ top: body.scrollTop + over + 8, behavior: 'smooth' });
+  };
+  if (again) {
+    scoreEl.querySelector('b').textContent = '+' + rec.score;
+    return { destroy: () => grow?.stop() };
+  }
   big.animate([{ opacity: 0, letterSpacing: '40px', filter: 'blur(8px)' }, { opacity: 1, letterSpacing: '14px', filter: 'blur(0)' }], { duration: 1200, easing: 'ease-out' });
   grid.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 600, delay: 700, fill: 'backwards' });
   epi.animate([{ opacity: 0, transform: 'translateY(8px)' }, { opacity: 1, transform: 'none' }], { duration: 900, delay: 1300, fill: 'backwards' });
@@ -124,21 +137,32 @@ export function mount(root) {
 }
 
 // 修为条：本局修为注入，逐级突破，列出新得的加成与藏经阁新收录的牌
-function growPanel(rec, ch) {
+function growPanel(rec, ch, done = false) {
   const realm = h('b.eg-realm', { text: realmName(rec.before.lv) });
   const lvEl = h('small.eg-lv', { text: `第 ${rec.before.lv} 级` });
   const num = h('span.eg-num');
   const fill = h('i.eg-fill');
   const ups = h('div.eg-ups');
   const el = h('div.end-grow', { style: { '--c': ch.color } }, h('div.eg-head', h('span.eg-who', { text: `${ch.name}的境界` }), realm, lvEl, num), h('div.eg-bar', fill), ups);
-  if (rec.fresh.length)
-    el.append(h('div.eg-coll', { html: `<span class="seal-s">藏经阁</span>新收录 ${rec.fresh.map((id) => `「${CARDS[id].name}」`).join('')}<small>　开局可带入（见择一道统）</small>` }));
+  if (rec.fresh.length) {
+    const SHOW = 8;
+    const names = rec.fresh.slice(0, SHOW).map((id) => `「${CARDS[id].name}」`).join('');
+    const more = rec.fresh.length > SHOW ? `等 ${rec.fresh.length} 张` : '';
+    el.append(h('div.eg-coll', { html: `<span class="seal-s">藏经阁</span>新收录 ${names}${more}<small>　开局可带入（见择一道统）</small>` }));
+  }
   const ratio = (lv, xp) => Math.min(1, xp / xpNeed(lv));
   const show = (lv, xp) => {
     fill.style.transform = `scaleX(${ratio(lv, xp)})`;
     num.textContent = `${xp} / ${xpNeed(lv)}`;
   };
-  show(rec.before.lv, rec.before.xp);
+  const upLine = (u) => h('div.eg-up', { html: `<b>突破 · ${realmName(u.lv)}</b>${u.perks.map((p) => `<span>${perkText(p)}</span>`).join('')}` });
+  const api = { el, play, stop: () => (stopped = true), follow: null };
+  if (done) {
+    for (const u of rec.ups) ups.append(upLine(u));
+    realm.textContent = realmName(rec.after.lv);
+    lvEl.textContent = `第 ${rec.after.lv} 级`;
+    show(rec.after.lv, rec.after.xp);
+  } else show(rec.before.lv, rec.before.xp);
   let stopped = false;
   async function grow(from, to) {
     await anim(fill, [{ transform: `scaleX(${from})` }, { transform: `scaleX(${to})` }], { duration: 300 + 700 * (to - from), easing: 'ease-out' });
@@ -158,8 +182,9 @@ function growPanel(rec, ch) {
       el.classList.remove('burst');
       void el.offsetWidth;
       el.classList.add('burst');
-      const line = h('div.eg-up', { html: `<b>突破 · ${realmName(lv)}</b>${u.perks.map((p) => `<span>${perkText(p)}</span>`).join('')}` });
+      const line = upLine(u);
       ups.append(line);
+      api.follow?.(line);
       line.animate([{ opacity: 0, transform: 'translateY(6px)' }, { opacity: 1, transform: 'none' }], { duration: 400 });
       await wait(450);
     }
@@ -167,5 +192,5 @@ function growPanel(rec, ch) {
     await grow(ratio(lv, xp), ratio(rec.after.lv, rec.after.xp));
     show(rec.after.lv, rec.after.xp);
   }
-  return { el, play, stop: () => (stopped = true) };
+  return api;
 }

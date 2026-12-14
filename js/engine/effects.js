@@ -43,7 +43,7 @@ export function dmg(b, u, o = {}) {
     text(x) {
       const hits = o.hits ? val(x, o.hits[0], o.hits[1]) : 1;
       const pre = o.all ? '对所有敌人' : o.rand ? '对随机敌人' : '';
-      if (!x.c && o.labelFull) return o.labelFull;
+      if (!x.c && o.labelFull) return typeof o.labelFull === 'function' ? o.labelFull(x) : o.labelFull;
       let core;
       if (!x.c && o.label) {
         core = `<b class="n">${typeof o.label === 'function' ? o.label(x) : o.label}</b>`;

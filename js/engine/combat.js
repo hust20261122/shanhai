@@ -3,7 +3,7 @@ import { RNG } from '../core/rng.js';
 import { GEN, OVER, isEl } from '../core/elements.js';
 import { clamp } from '../core/util.js';
 import { STATUS } from './statuses.js';
-import { CARDS, SEEDS, cardKw } from '../data/cards.js';
+import { CARDS, SEEDS, PILLS, cardKw } from '../data/cards.js';
 import { RELICS } from '../data/relics.js';
 import { ENEMIES } from '../data/enemies.js';
 import { POTIONS } from '../data/potions.js';
@@ -719,6 +719,7 @@ export class Combat {
     u.hp = Math.min(u.maxHp, before + Math.max(0, Math.floor(n)));
     const got = u.hp - before;
     if (got > 0) await this.fx.heal(u, got);
+    if (got > 0 && u.isP && !this.s.over) await this.trigger('healed', u, got);
     return got;
   }
 
@@ -827,6 +828,7 @@ export class Combat {
   async addSwords(n) {
     const p = this.s.p;
     const before = p.swords;
+    if (n > 0) n = this.mod('swordAdd', n);
     p.swords = clamp(p.swords + n, 0, MAX_SWORDS);
     if (p.swords !== before) await this.fx.swords(p.swords - before);
   }
@@ -881,7 +883,16 @@ export class Combat {
     await this.trigger('explode', p);
   }
 
+  // 炼成随机灵丹放入手牌
+  async brewPill(n = 1) {
+    for (let i = 0; i < n && !this.s.over; i++) await this.addCards(this.rng.pick(PILLS), 'hand', 1);
+  }
+
   // ===== 灵修：灵种 =====
+  // 只结算开花效果（并蒂等「再开一次」用），不移除灵种、不再触发 seedBloom
+  async bloomEffect(seed) {
+    await SEEDS[seed.id].bloom(this);
+  }
   async plantSeed(id) {
     const s = this.s,
       p = s.p;

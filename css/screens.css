@@ -325,13 +325,26 @@
 .portrait .ai-name { font-size: 120px; letter-spacing: 20px; padding-left: 20px; }
 
 /* ============ 终局 ============ */
-.end-panel { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(760px, calc(100% - 36px)); text-align: center; }
+.end-panel { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(760px, calc(100% - 36px)); max-height: calc(100% - 28px); display: flex; flex-direction: column; text-align: center; }
+/* 标题、按钮固定，中间内容放不下就滚动：按钮永远点得到 */
+.end-head, .end-btns { flex: none; }
+.end-body { flex: 0 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; scrollbar-width: none; padding: 0 4px; margin: 0 -4px; }
+.end-body::-webkit-scrollbar { display: none; }
+/* 横屏：左栏战绩与墓志，右栏修为 */
+.landscape .end-panel { width: min(1140px, calc(100% - 60px)); }
+.landscape .end-body { display: grid; grid-template-columns: minmax(0, 1.08fr) minmax(0, 1fr); gap: 0 40px; align-items: center; }
+.landscape .end-big { font-size: 96px; }
+.landscape .end-sub { margin-bottom: 14px; }
+.landscape .end-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.landscape .end-stat b { font-size: 27px; white-space: nowrap; }
+.landscape .end-score { margin-top: 0; }
+.landscape .end-grow { width: 100%; }
 .end-big { font-family: var(--f-brush); font-size: 110px; line-height: 1.1; letter-spacing: 14px; padding-left: 14px; }
 .end-big.won { color: #8a1f12; text-shadow: 0 0 30px rgba(255, 230, 180, .9); }
 .end-big.lost { color: #e8e1d2; text-shadow: 0 0 30px rgba(0, 0, 0, .9); }
 .portrait .end-big { font-size: 88px; }
 .end-sub { font-size: 21px; letter-spacing: 2px; margin-bottom: 20px; color: var(--ink-2); }
-.dark ~ .end-panel .end-sub, .end-big.lost ~ .end-sub { color: #cfc6b4; }
+.dark ~ .end-panel .end-sub, .end-panel.lost .end-sub { color: #cfc6b4; }
 .end-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; background: rgba(250, 244, 230, .9); padding: 16px; border-radius: 12px; box-shadow: inset 0 0 0 1.5px rgba(28, 26, 23, .35); }
 .end-stat { display: flex; flex-direction: column; }
 .end-stat small { font-size: 15px; color: var(--ink-3); }
@@ -339,9 +352,9 @@
 .end-score { margin-top: 16px; display: flex; align-items: baseline; justify-content: center; gap: 12px; }
 .end-score small { font-size: 20px; color: var(--ink-3); }
 .end-score b { font-family: var(--f-brush); font-size: 64px; color: var(--cinnabar); font-weight: 400; }
-.end-big.lost ~ .end-score small { color: #b9b2a3; }
+.end-panel.lost .end-score small { color: #b9b2a3; }
 .end-note { min-height: 30px; font-size: 19px; color: var(--ink-2); }
-.end-big.lost ~ .end-note { color: #cfc6b4; }
+.end-panel.lost .end-note { color: #cfc6b4; }
 .seal-s { display: inline-block; background: var(--cinnabar); color: #fff; font-family: var(--f-brush); padding: 0 8px 2px; border-radius: 4px; margin-right: 6px; }
 .end-grow { margin: 4px auto 6px; width: min(560px, 100%); padding: 12px 16px; border-radius: 12px; background: rgba(250, 244, 230, .92); box-shadow: inset 0 0 0 1.5px rgba(28, 26, 23, .3); text-align: left; }
 .end-grow.burst { animation: egBurst .7s ease-out; }
@@ -422,10 +435,10 @@
 .end-epi { margin-top: 14px; font-size: 19px; line-height: 1.6; color: var(--ink-2); }
 .end-epi b { font-family: var(--f-brush); font-size: 30px; font-weight: 400; color: var(--cinnabar); margin: 0 4px; }
 .end-epi .seal-s { margin: 0 0 0 8px; font-size: 16px; vertical-align: 3px; }
-.end-epi q { display: block; margin-top: 8px; font-family: var(--f-brush); font-size: 26px; letter-spacing: 2px; quotes: '「' '」'; color: var(--ink); }
+.end-epi q { display: block; text-wrap: balance; margin-top: 8px; font-family: var(--f-brush); font-size: 26px; letter-spacing: 2px; quotes: '「' '」'; color: var(--ink); }
 .end-epi cite { display: block; font-style: normal; font-size: 16px; color: var(--ink-3); }
-.end-big.lost ~ .end-epi, .end-big.lost ~ .end-epi q { color: #d8cfbd; }
-.end-big.lost ~ .end-epi cite { color: #a49c8c; }
+.end-panel.lost .end-epi, .end-panel.lost .end-epi q { color: #d8cfbd; }
+.end-panel.lost .end-epi cite { color: #a49c8c; }
 .tp.short .tt-sub { display: none; }
 /* 地图节点：图标 */
 .mnode .ic { width: 58%; height: 58%; }
