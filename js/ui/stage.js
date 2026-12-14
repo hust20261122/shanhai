@@ -16,9 +16,12 @@ export function initStage() {
   stage.el = document.getElementById('stage');
   fit();
   let t = null;
+  // 正在输入文字时不重排：手机弹出键盘会缩小视口，重排会让界面重建、关掉输入框所在的弹窗
+  const typing = () => !!document.activeElement?.matches?.('textarea, input[type=text]');
   const later = () => {
     clearTimeout(t);
-    t = setTimeout(() => {
+    t = setTimeout(function tick() {
+      if (typing()) return void (t = setTimeout(tick, 400)); // 输完再排
       const before = `${stage.W}x${stage.H}`;
       fit();
       if (before !== `${stage.W}x${stage.H}`) listeners.forEach((f) => f());

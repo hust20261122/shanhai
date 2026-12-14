@@ -49,7 +49,7 @@ async function boot() {
     }, 60);
   };
   ['pointerdown', 'touchend', 'keydown', 'click'].forEach((ev) => addEventListener(ev, unlock, true));
-  addEventListener('contextmenu', (e) => e.preventDefault());
+  addEventListener('contextmenu', (e) => !e.target.closest?.('textarea, input') && e.preventDefault()); // 输入框保留长按 / 右键粘贴
   // 切后台时补存一次（战斗动画进行中不存，避免存到半个动作）
   const saveNow = () => !nav.cur?.busy?.() && persistRun();
   addEventListener('pagehide', saveNow);

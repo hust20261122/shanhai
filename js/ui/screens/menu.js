@@ -8,6 +8,7 @@ import { resizeFx } from '../fx.js';
 import { go } from '../nav.js';
 import { wipeAll } from '../../core/save.js';
 import { recordRun } from './end.js';
+import { exportSave, importSave } from '../saveio.js';
 
 export function settingsBody(o = {}) {
   const body = h('div.settings');
@@ -62,6 +63,23 @@ export function settingsBody(o = {}) {
     toggle('confirmEnd', '结束回合确认', '（还有可出的牌时）'),
     toggle('cardTip', '手牌释义浮层', '（选中或悬停时自动展开；关掉后长按或右键查看）'),
     toggle('tutorial', '新手提示'),
+  );
+  // 存档：导出 / 导入（换设备、备份）与清除
+  const act = (label, fn, cls = '') =>
+    h('button.chip' + cls, {
+      text: label,
+      onclick: (e) => {
+        e.stopPropagation();
+        sfx.click();
+        fn();
+      },
+    });
+  body.append(
+    h(
+      'div.set-row.set-data',
+      h('span.set-l', { html: '存档<small>（备份或换设备）</small>' }),
+      h('div.set-chips', act('导出', exportSave), act('导入', importSave), act('清除', wipeData, '.danger')),
+    ),
   );
   if (o.extra) body.append(o.extra);
   return body;

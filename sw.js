@@ -1,9 +1,9 @@
 // 由 tools/gen_sw.py 生成，请勿手改
-const VERSION = 'shanhai-b09ab3f439e2';
+const VERSION = 'shanhai-5e158d73d85a';
 const FILES = [
 "./",
 "index.html",
-"manifest.webmanifest",
+"manifest.json",
 "css/base.css",
 "css/card.css",
 "css/combat.css",
@@ -43,6 +43,7 @@ const FILES = [
 "js/ui/nav.js",
 "js/ui/overlays.js",
 "js/ui/relicink.js",
+"js/ui/saveio.js",
 "js/ui/screens/charselect.js",
 "js/ui/screens/codex.js",
 "js/ui/screens/combat.js",

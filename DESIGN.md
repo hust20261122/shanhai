@@ -46,7 +46,7 @@
 
 ## 6. 目录
 ```
-index.html  manifest.webmanifest  sw.js
+index.html  manifest.json  sw.js
 css/        fonts / base / card / combat / screens
 js/core     rng, util, elements, save
 js/engine   statuses, effects, combat, run, mapgen

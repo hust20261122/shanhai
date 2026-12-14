@@ -8,7 +8,7 @@ import json
 import pathlib
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-INCLUDE = ['index.html', 'manifest.webmanifest', 'css', 'js', 'assets']
+INCLUDE = ['index.html', 'manifest.json', 'css', 'js', 'assets']
 EXT = {'.html', '.css', '.js', '.json', '.webmanifest', '.woff2', '.png', '.svg'}
 
 files = []
